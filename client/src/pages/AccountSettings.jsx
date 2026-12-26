@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Trash2, UploadCloud, Link2, Unlink } from 'lucide-react';
+import { Trash2, UploadCloud, Link2, Unlink } from 'lucide-react';
 import api from '../utils/api';
 import { getApiUrl } from '../utils/config';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -154,13 +154,7 @@ const AccountSettings = ({ creator, onUpdate }) => {
         if (visibleProviders.length === 0) return null;
         return (
           <div className="theme-card rounded-xl border p-6 space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-semibold theme-text-primary">{isEn ? 'Connected Accounts' : '第三方登录绑定'}</h2>
-              <span className="flex items-center gap-1 text-xs theme-teal">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                {isEn ? 'No email stored' : '不存储邮箱'}
-              </span>
-            </div>
+            <h2 className="text-base font-semibold theme-text-primary">{isEn ? 'Connected Accounts' : '第三方登录绑定'}</h2>
             {visibleProviders.map((provider) => {
               const isLinked = linkedProviders.has(provider);
               return (

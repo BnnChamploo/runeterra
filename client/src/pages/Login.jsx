@@ -1,10 +1,8 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
 import api from '../utils/api';
 import { getApiUrl } from '../utils/config';
 import { useLanguage } from '../contexts/LanguageContext';
-import { BrandCrest } from '../components/BoardIcon';
 
 const GoogleMark = () => (
   <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
@@ -58,9 +56,8 @@ const Login = ({ onLogin }) => {
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="theme-card rounded-2xl border p-7 sm:p-8 space-y-6">
-        <div className="flex flex-col items-center text-center gap-2">
-          <BrandCrest className="w-10 h-10" />
-          <h1 className="text-2xl font-bold font-display theme-accent">{t('loginTitle')}</h1>
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[#C9AA71]">{t('loginTitle')}</h1>
         </div>
 
         {error && (
@@ -92,10 +89,6 @@ const Login = ({ onLogin }) => {
                   <span>{t('continueGithub')}</span>
                 </button>
               )}
-              <div className="flex items-center justify-center gap-1.5 text-[11px] theme-text-muted pt-1">
-                <ShieldCheck className="w-3.5 h-3.5 theme-teal shrink-0" />
-                <span>{t('oauthPrivacyNote')}</span>
-              </div>
             </div>
 
             <div className="flex items-center gap-3 text-xs theme-text-muted">

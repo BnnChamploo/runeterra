@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { useLanguage } from '../contexts/LanguageContext';
-import { BrandCrest } from '../components/BoardIcon';
 
 const Register = ({ onLogin }) => {
   const { t, lang } = useLanguage();
@@ -39,9 +38,8 @@ const Register = ({ onLogin }) => {
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="theme-card rounded-2xl border p-7 sm:p-8 space-y-6">
-        <div className="flex flex-col items-center text-center gap-2">
-          <BrandCrest className="w-10 h-10" />
-          <h1 className="text-2xl font-bold font-display theme-accent">{t('registerTitle')}</h1>
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-[#C9AA71]">{t('registerTitle')}</h1>
         </div>
 
         {error && (

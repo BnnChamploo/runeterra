@@ -13,19 +13,31 @@ import { getUploadUrl } from '../utils/config';
 const AvatarCircle = ({ avatar, name, size = 'md' }) => {
   const url = getAvatarUrl(avatar, name);
   const dim = size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-9 h-9' : 'w-8 h-8';
+  const initial = (name || '?')[0].toUpperCase();
+
+  if (!url) {
+    return (
+      <div
+        className={`${dim} shrink-0 rounded-full border border-[#C9AA71] bg-[var(--bg-elevated)] flex items-center justify-center text-xs font-bold theme-accent leading-none`}
+      >
+        {initial}
+      </div>
+    );
+  }
+
   return (
     <div className={`relative ${dim} shrink-0`}>
       <img
         src={url}
         alt={name}
         crossOrigin="anonymous"
-        className={`${dim} rounded-full object-cover border border-[var(--accent-gold)] bg-[var(--bg-elevated)]`}
+        className={`${dim} rounded-full object-cover border border-[#C9AA71] bg-[var(--bg-elevated)]`}
         onError={createAvatarErrorHandler(name, url)}
       />
       <div
-        className={`hidden absolute inset-0 ${dim} rounded-full border border-[var(--accent-gold)] bg-[var(--bg-elevated)] items-center justify-center text-xs font-bold theme-accent`}
+        className={`hidden absolute inset-0 ${dim} rounded-full border border-[#C9AA71] bg-[var(--bg-elevated)] items-center justify-center text-xs font-bold theme-accent leading-none`}
       >
-        {(name || '?')[0].toUpperCase()}
+        {initial}
       </div>
     </div>
   );
@@ -70,27 +82,28 @@ const ForumThreadRenderer = ({
         backgroundColor: 'var(--bg-canvas)',
         borderColor: 'var(--border-subtle)',
         color: 'var(--text-primary)',
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif',
       }}
     >
       {/* Top forum bar */}
       <div
-        className="px-4 py-2.5 border-b flex items-center justify-between gap-2 text-[11px]"
-        style={{ backgroundColor: 'var(--bg-nav)', borderColor: 'var(--border-subtle)' }}
+        className="px-4 py-2.5 border-b-2 flex items-center justify-between gap-2 text-[11px]"
+        style={{ backgroundColor: 'var(--bg-nav)', borderColor: '#C9AA71' }}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-display font-bold tracking-wide theme-accent shrink-0">
+          <span className="font-bold tracking-tight text-[#C9AA71] whitespace-nowrap shrink-0">
             {isEn ? 'Bandle Forest' : '班德尔密林'}
           </span>
-          <span className="theme-text-muted">/</span>
+          <span className="theme-text-muted shrink-0">/</span>
           <span
-            className="px-1.5 py-0.5 rounded font-medium truncate"
+            className="badge-pill"
             style={getCategoryBadgeStyle(post.category)}
           >
             {getCategoryLabel(post.category, lang)}
           </span>
         </div>
         {sliceLabel && (
-          <span className="theme-text-muted font-mono shrink-0">{sliceLabel}</span>
+          <span className="theme-text-muted font-mono whitespace-nowrap shrink-0">{sliceLabel}</span>
         )}
       </div>
 
@@ -98,7 +111,7 @@ const ForumThreadRenderer = ({
       {continuationHeader && !includeOP && (
         <div
           className="px-4 py-3 border-b"
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-divider)' }}
+          style={{ backgroundColor: 'var(--bg-card-solid)', borderColor: 'var(--border-divider)' }}
         >
           <div className="text-sm font-bold leading-snug theme-text-primary">{post.title}</div>
         </div>
@@ -108,16 +121,16 @@ const ForumThreadRenderer = ({
       {includeOP && (
         <article
           className="p-4 sm:p-5 border-b"
-          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
+          style={{ backgroundColor: 'var(--bg-card-solid)', borderColor: 'var(--border-subtle)' }}
         >
           <div className="flex flex-wrap items-center gap-2 mb-2.5">
             {post.is_pinned && (
-              <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-[var(--accent-gold)] text-[var(--accent-gold-contrast)]">
+              <span className="badge-pill badge-op">
                 {isEn ? 'PIN' : '置顶'}
               </span>
             )}
             <span
-              className="px-2 py-0.5 rounded text-[11px] font-medium"
+              className="badge-pill"
               style={getCategoryBadgeStyle(post.category)}
             >
               {getCategoryLabel(post.category, lang)}
@@ -133,28 +146,18 @@ const ForumThreadRenderer = ({
             <AvatarCircle avatar={post.is_anonymous ? '' : post.display_avatar || post.avatar} name={opName} size="lg" />
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-sm font-semibold theme-accent">{opName}</span>
-                <span className="text-[10px] px-1.5 py-0.5 rounded font-semibold bg-[var(--bg-accent-soft)] theme-accent-strong">
-                  {isEn ? 'OP' : '楼主'}
-                </span>
-                {opTitle && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-teal-soft)] theme-teal font-medium">
-                    {opTitle}
-                  </span>
-                )}
-                {opIdentity && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded border theme-border theme-text-secondary font-medium">
-                    {opIdentity}
-                  </span>
-                )}
-                <span className="text-[11px] theme-text-muted">{opRank}</span>
+                <span className="text-sm font-semibold theme-accent leading-5 whitespace-nowrap shrink-0">{opName}</span>
+                <span className="badge-pill badge-op">{isEn ? 'OP' : '楼主'}</span>
+                {opTitle && <span className="badge-pill badge-title">{opTitle}</span>}
+                {opIdentity && <span className="badge-pill badge-identity">{opIdentity}</span>}
+                <span className="text-[11px] theme-text-muted leading-5 whitespace-nowrap shrink-0">{opRank}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-0.5 text-[11px] theme-text-muted">
-                <span>{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] theme-text-muted">
+                <span className="whitespace-nowrap shrink-0">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
                 {opRegion && (
-                  <span className="inline-flex items-center gap-0.5">
-                    <MapPin className="w-3 h-3" />
-                    {opRegion}
+                  <span className="inline-flex items-center gap-0.5 whitespace-nowrap shrink-0">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span>{opRegion}</span>
                   </span>
                 )}
               </div>
@@ -183,17 +186,17 @@ const ForumThreadRenderer = ({
 
           {/* Stats row */}
           <div className="mt-4 pt-3 border-t theme-divider flex items-center gap-4 text-[11px] theme-text-muted">
-            <span className="inline-flex items-center gap-1">
-              <Eye className="w-3.5 h-3.5" />
-              {post.views || 0}
+            <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <span>{post.views || 0}</span>
             </span>
-            <span className="inline-flex items-center gap-1">
-              <MessageSquare className="w-3.5 h-3.5" />
-              {replyDisplayCount}
+            <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+              <span>{replyDisplayCount}</span>
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Bookmark className="w-3.5 h-3.5" />
-              {post.likes || 0}
+            <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+              <Bookmark className="w-3.5 h-3.5 shrink-0" />
+              <span>{post.likes || 0}</span>
             </span>
           </div>
         </article>
@@ -202,7 +205,7 @@ const ForumThreadRenderer = ({
       {/* Replies stream */}
       <div className="divide-y" style={{ borderColor: 'var(--border-divider)' }}>
         {replies.length === 0 ? (
-          <div className="py-8 text-center text-xs theme-text-muted" style={{ backgroundColor: 'var(--bg-card)' }}>
+          <div className="py-8 text-center text-xs theme-text-muted" style={{ backgroundColor: 'var(--bg-card-solid)' }}>
             {isEn ? 'No replies yet' : '暂无回复'}
           </div>
         ) : (
@@ -230,7 +233,7 @@ const ForumThreadRenderer = ({
               <div
                 key={reply.id ?? idx}
                 className="px-4 py-3.5"
-                style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-divider)' }}
+                style={{ backgroundColor: 'var(--bg-card-solid)', borderColor: 'var(--border-divider)' }}
               >
                 <div className="flex items-start gap-2.5">
                   <AvatarCircle
@@ -239,25 +242,17 @@ const ForumThreadRenderer = ({
                     size="md"
                   />
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mb-1">
-                      <span className="text-[11px] font-mono theme-text-muted">#{reply.floor_number ?? idx + 1}</span>
-                      <span className="text-[13px] font-semibold theme-accent">{rName}</span>
-                      {isOpReply && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded font-semibold bg-[var(--bg-accent-soft)] theme-accent-strong">
-                          {isEn ? 'OP' : '楼主'}
-                        </span>
-                      )}
-                      {rTitle && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-[var(--bg-teal-soft)] theme-teal font-medium">
-                          {rTitle}
-                        </span>
-                      )}
-                      {rIdentity && (
-                        <span className="text-[10px] px-1.5 py-0.2 rounded border theme-border theme-text-secondary font-medium">
-                          {rIdentity}
-                        </span>
-                      )}
-                      <span className="text-[11px] theme-text-muted">{rRank}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                      <span className="text-[11px] font-mono theme-text-muted leading-5 whitespace-nowrap shrink-0">
+                        #{reply.floor_number ?? idx + 1}
+                      </span>
+                      <span className="text-[13px] font-semibold theme-accent leading-5 whitespace-nowrap shrink-0">
+                        {rName}
+                      </span>
+                      {isOpReply && <span className="badge-pill badge-op">{isEn ? 'OP' : '楼主'}</span>}
+                      {rTitle && <span className="badge-pill badge-title">{rTitle}</span>}
+                      {rIdentity && <span className="badge-pill badge-identity">{rIdentity}</span>}
+                      <span className="text-[11px] theme-text-muted leading-5 whitespace-nowrap shrink-0">{rRank}</span>
                     </div>
 
                     {reply.parent_reply_id && reply.parent_content && (
@@ -265,17 +260,17 @@ const ForumThreadRenderer = ({
                         className="mb-2 px-2.5 py-1.5 rounded-r-md border-l-2 text-xs"
                         style={{
                           backgroundColor: 'var(--bg-quote)',
-                          borderColor: 'var(--accent-gold)',
+                          borderColor: '#C9AA71',
                         }}
                       >
-                        <div className="flex items-center gap-1 font-medium theme-accent mb-0.5">
-                          <CornerDownRight className="w-3 h-3" />
-                          <span>
+                        <div className="flex items-center gap-1 font-medium theme-accent mb-0.5 whitespace-nowrap">
+                          <CornerDownRight className="w-3 h-3 shrink-0" />
+                          <span className="whitespace-nowrap">
                             #{reply.parent_floor_number || '?'} {reply.parent_username || (isEn ? 'Anonymous' : '匿名用户')}
                           </span>
                         </div>
                         <div
-                          className="rich-content theme-text-secondary line-clamp-2"
+                          className="rich-content theme-text-secondary"
                           dangerouslySetInnerHTML={{ __html: highlightMentionsSimple(reply.parent_content) }}
                         />
                       </div>
@@ -302,24 +297,26 @@ const ForumThreadRenderer = ({
 
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] theme-text-muted">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <span>{formatRuneterraTime(reply.created_at, reply.custom_time, lang)}</span>
+                        <span className="whitespace-nowrap shrink-0">
+                          {formatRuneterraTime(reply.created_at, reply.custom_time, lang)}
+                        </span>
                         {rRegion && (
-                          <span className="inline-flex items-center gap-0.5">
-                            <MapPin className="w-3 h-3" />
-                            {rRegion}
+                          <span className="inline-flex items-center gap-0.5 whitespace-nowrap shrink-0">
+                            <MapPin className="w-3 h-3 shrink-0" />
+                            <span>{rRegion}</span>
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center gap-1">
-                          <ThumbsUp className="w-3 h-3" />
-                          {reply.likes || 0}
+                      <div className="flex items-center gap-3 shrink-0">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
+                          <ThumbsUp className="w-3 h-3 shrink-0" />
+                          <span>{reply.likes || 0}</span>
                         </span>
                         {interactive && onQuoteReply && (
                           <button
                             type="button"
                             onClick={() => onQuoteReply(reply)}
-                            className="theme-accent hover:underline font-medium"
+                            className="theme-accent hover:underline font-medium whitespace-nowrap"
                           >
                             {isEn ? 'Quote' : '引用'}
                           </button>
@@ -336,13 +333,13 @@ const ForumThreadRenderer = ({
 
       {showWatermark && (
         <div
-          className="px-4 py-2 border-t flex items-center justify-between text-[10px] theme-text-muted"
+          className="px-4 py-2 border-t flex items-center justify-between gap-2 text-[10px] theme-text-muted"
           style={{ backgroundColor: 'var(--bg-nav)', borderColor: 'var(--border-subtle)' }}
         >
-          <span className="font-display theme-accent font-semibold">
-            {isEn ? 'Bandle Forest · Story Studio' : '班德尔密林 · 叙事工坊'}
+          <span className="theme-accent font-semibold whitespace-nowrap shrink-0">
+            {isEn ? 'Bandle Forest' : '班德尔密林'}
           </span>
-          <span>bnnchamploo.github.io/runeterra</span>
+          <span className="whitespace-nowrap shrink-0">bnnchamploo.github.io/runeterra</span>
         </div>
       )}
     </div>

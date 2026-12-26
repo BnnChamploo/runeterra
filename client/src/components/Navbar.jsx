@@ -16,7 +16,7 @@ import {
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CATEGORIES, MAIN_BOARD_KEYS, getCategoryLabel } from '../utils/constants';
-import { BoardIcon, BrandCrest } from './BoardIcon';
+import { BoardIcon } from './BoardIcon';
 
 const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
   const location = useLocation();
@@ -69,10 +69,10 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
   };
 
   return (
-    <nav className="theme-nav sticky top-0 z-40 border-b backdrop-blur-sm">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+    <nav className="theme-nav sticky top-0 z-40 border-b-2 border-[#C9AA71] shadow-lg">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
         {/* Left: Mobile toggle + Brand + Boards */}
-        <div className="flex items-center gap-2 sm:gap-5 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-6 min-w-0">
           <button
             type="button"
             onClick={() => setShowMobileMenu((v) => !v)}
@@ -82,16 +82,13 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
             {showMobileMenu ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
-          <Link to="/" onClick={handleBrandClick} className="flex items-center gap-2.5 shrink-0">
-            <BrandCrest className="w-7 h-7" />
-            <div className="flex items-baseline gap-2">
-              <span className="text-base sm:text-lg font-bold tracking-wide font-display theme-accent">
-                {t('brandName')}
-              </span>
-              <span className="hidden xl:inline text-xs uppercase tracking-widest theme-text-muted">
-                {t('brandSub')}
-              </span>
-            </div>
+          <Link to="/" onClick={handleBrandClick} className="flex items-baseline gap-2 shrink-0">
+            <span className="text-lg sm:text-2xl font-bold tracking-tight text-[#C9AA71]">
+              {t('brandName')}
+            </span>
+            <span className="hidden xl:inline text-xs theme-text-muted">
+              {t('brandSub')}
+            </span>
           </Link>
 
           {/* Desktop board dropdowns */}
@@ -279,7 +276,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
       {showMobileMenu && (
         <>
           <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setShowMobileMenu(false)} />
-          <div className="fixed left-0 top-14 bottom-0 w-72 border-r theme-dropdown z-50 lg:hidden overflow-y-auto p-4 space-y-4">
+          <div className="fixed left-0 top-16 bottom-0 w-72 border-r theme-dropdown z-50 lg:hidden overflow-y-auto p-4 space-y-4">
             <div className="flex items-center gap-2 pb-3 border-b theme-divider">
               <button
                 type="button"

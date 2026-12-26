@@ -71,11 +71,17 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
   const safeFileBase = (post.title || 'bandle-story').replace(/[\\/:*?"<>|]/g, '_').slice(0, 42);
 
   const captureNode = async (node) => {
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
     await waitForImages(node);
     return domToBlob(node, {
       scale,
-      backgroundColor: exportTheme === 'dark' ? '#090E1A' : '#F5F2EB',
-      style: { margin: '0' },
+      backgroundColor: exportTheme === 'dark' ? '#0A1428' : '#FFFFFF',
+      style: {
+        margin: '0',
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif',
+      },
     });
   };
 
@@ -161,8 +167,8 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
       <div className="w-full max-w-5xl max-h-[92vh] rounded-2xl border theme-card flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-5 py-3.5 border-b theme-divider flex items-center justify-between">
-          <h2 className="text-lg font-bold font-display theme-accent">
-            {isEn ? 'Snapshot Export Studio' : '长图与快照导出工作台'}
+          <h2 className="text-lg font-bold text-[#C9AA71]">
+            {isEn ? 'Snapshot Export' : '长图与快照导出'}
           </h2>
           <button type="button" onClick={onClose} className="p-1.5 rounded-md theme-btn-ghost">
             <X className="w-4 h-4" />
@@ -207,7 +213,7 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
                     exportTheme === 'dark' ? 'theme-btn-primary' : 'theme-btn-ghost'
                   }`}
                 >
-                  {isEn ? 'Hextech Dark' : '符文暗金'}
+                  {isEn ? 'Hextech Dark' : '黑金深色'}
                 </button>
                 <button
                   type="button"
@@ -216,7 +222,7 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
                     exportTheme === 'light-white' ? 'theme-btn-primary' : 'theme-btn-ghost'
                   }`}
                 >
-                  {isEn ? 'Piltover Light' : '皮城羊皮纸'}
+                  {isEn ? 'Platinum Light' : '白金浅色'}
                 </button>
               </div>
             </div>

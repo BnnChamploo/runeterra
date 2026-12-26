@@ -1178,17 +1178,23 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                             : 'theme-elevated theme-border theme-text-secondary hover:text-[var(--text-primary)]'
                         }`}
                       >
-                        <div className="relative w-4 h-4 shrink-0">
-                          <img
-                            src={chAvatar}
-                            alt={chLabel}
-                            className="w-4 h-4 rounded-full object-cover"
-                            onError={createAvatarErrorHandler(ch.name, chAvatar)}
-                          />
-                          <div className="hidden absolute inset-0 rounded-full theme-card items-center justify-center text-[8px] font-bold theme-accent">
+                        {chAvatar ? (
+                          <div className="relative w-4 h-4 shrink-0">
+                            <img
+                              src={chAvatar}
+                              alt={chLabel}
+                              className="w-4 h-4 rounded-full object-cover"
+                              onError={createAvatarErrorHandler(ch.name, chAvatar)}
+                            />
+                            <div className="hidden absolute inset-0 rounded-full theme-card items-center justify-center text-[8px] font-bold theme-accent leading-none">
+                              {(chLabel || '?')[0].toUpperCase()}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="w-4 h-4 shrink-0 rounded-full theme-card flex items-center justify-center text-[8px] font-bold theme-accent leading-none">
                             {(chLabel || '?')[0].toUpperCase()}
                           </div>
-                        </div>
+                        )}
                         <span>{chLabel}</span>
                       </button>
                     );

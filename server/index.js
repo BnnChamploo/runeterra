@@ -33,9 +33,19 @@ for (const dir of [dataDir, uploadsBasePath, path.join(uploadsBasePath, 'avatars
   }
 }
 
+function cleanEnv(val) {
+  if (!val) return '';
+  let s = String(val).trim();
+  if (s.endsWith('\\')) s = s.slice(0, -1).trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    s = s.slice(1, -1).trim();
+  }
+  return s;
+}
+
 const allowedFrontendOrigins = [
-  process.env.FRONTEND_URL,
-  process.env.GITHUB_PAGES_URL,
+  cleanEnv(process.env.FRONTEND_URL),
+  cleanEnv(process.env.GITHUB_PAGES_URL),
   'https://BnnChamploo.github.io',
   'https://bnnchamploo.github.io',
   'http://localhost:3000',
@@ -304,11 +314,17 @@ async function initAndMigrateDatabase() {
   await ensureColumn('replies', 'likes', 'INTEGER DEFAULT 0');
   await ensureColumn('replies', 'sort_order', 'INTEGER DEFAULT 0');
 
-  // 5. Ensure primary admin creator Banana Skywalker exists
+  // 5. Ensure primary admin creator Banana Skywalker exists & schema_migrations table exists
+  await dbRun(`CREATE TABLE IF NOT EXISTS schema_migrations (
+    key TEXT PRIMARY KEY,
+    applied_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+
   let banana = await dbGet('SELECT * FROM creators WHERE username = ?', [ADMIN_USERNAME]);
   if (!banana) {
-    const initPwd = process.env.ADMIN_INIT_PASSWORD || crypto.randomBytes(18).toString('base64url');
-    if (!process.env.ADMIN_INIT_PASSWORD) {
+    const cleanedInit = cleanEnv(process.env.ADMIN_INIT_PASSWORD);
+    const initPwd = cleanedInit || crypto.randomBytes(18).toString('base64url');
+    if (!cleanedInit) {
       console.log('[migration] ADMIN_INIT_PASSWORD not set; generated one-time local admin password:', initPwd);
     }
     const hash = await bcryptHash(initPwd, 12);
@@ -346,17 +362,24 @@ async function initAndMigrateDatabase() {
       }
     }
 
-    // 7. Ensure all 168 built-in heroes exist in characters (fresh DB support)
+    // 7. Ensure all 173 built-in heroes exist in characters (fresh DB & upgrade support)
+    // Rename legacy builtin '布蕾尔' -> '贝蕾亚' if needed
+    const legacyBriar = await dbGet("SELECT id FROM characters WHERE is_builtin = 1 AND name = '布蕾尔'");
+    const officialBriar = await dbGet("SELECT id FROM characters WHERE is_builtin = 1 AND name = '贝蕾亚'");
+    if (legacyBriar && !officialBriar) {
+      await dbRun("UPDATE characters SET name = '贝蕾亚', en_name = 'Briar', rank = '狂厄蔷薇' WHERE id = ?", [legacyBriar.id]);
+    }
+
     for (const hero of heroes) {
-      const existing = await dbGet('SELECT id, en_name FROM characters WHERE is_builtin = 1 AND name = ?', [hero.cnName]);
+      const existing = await dbGet('SELECT id, en_name, rank FROM characters WHERE is_builtin = 1 AND name = ?', [hero.cnName]);
       if (!existing) {
         await dbRun(
           `INSERT INTO characters (creator_id, is_builtin, name, en_name, avatar, rank, title, identity, region)
            VALUES (NULL, 1, ?, ?, '', ?, '', '英雄', '')`,
           [hero.cnName, hero.name, hero.nickname]
         );
-      } else if (!existing.en_name) {
-        await dbRun('UPDATE characters SET en_name = ? WHERE id = ?', [hero.name, existing.id]);
+      } else if (!existing.en_name || !existing.rank || existing.rank === '坚韧黑铁') {
+        await dbRun('UPDATE characters SET en_name = ?, rank = ? WHERE id = ?', [hero.name, hero.nickname, existing.id]);
       }
     }
     await dbRun('COMMIT');
@@ -374,13 +397,34 @@ async function initAndMigrateDatabase() {
     }
   }
 
-  // 9. Assign legacy posts (creator_id IS NULL) to Banana Skywalker as Chinese Showcase
+  // 9. Assign legacy posts (creator_id IS NULL) to Banana Skywalker as private workspace posts
   const migratedPosts = await dbRun(
-    "UPDATE posts SET creator_id = ?, is_showcase = 1, lang = COALESCE(NULLIF(lang, ''), 'zh') WHERE creator_id IS NULL",
+    "UPDATE posts SET creator_id = ?, is_showcase = 0, lang = COALESCE(NULLIF(lang, ''), 'zh') WHERE creator_id IS NULL",
     [banana.id]
   );
   if (migratedPosts.changes > 0) {
-    console.log(`[migration] Assigned ${migratedPosts.changes} legacy posts to ${ADMIN_USERNAME} as Showcase`);
+    console.log(`[migration] Assigned ${migratedPosts.changes} legacy posts to ${ADMIN_USERNAME}`);
+  }
+
+  // One-time migration: move Banana Skywalker's personal non-English posts out of public Showcase
+  const privDone = await dbGet("SELECT key FROM schema_migrations WHERE key = 'v2_privatize_personal_zh_posts'");
+  if (!privDone) {
+    const moved = await dbRun(
+      "UPDATE posts SET is_showcase = 0 WHERE creator_id = ? AND (lang != 'en' OR lang IS NULL)",
+      [banana.id]
+    );
+    await dbRun("INSERT INTO schema_migrations (key) VALUES ('v2_privatize_personal_zh_posts')");
+    console.log(`[migration] Moved ${moved.changes} personal Chinese posts into private workspace`);
+  }
+
+  // One-time migration: repair admin password hash if ADMIN_INIT_PASSWORD was previously stored with quotes/backslash
+  const pwdDone = await dbGet("SELECT key FROM schema_migrations WHERE key = 'v2_repair_admin_init_password'");
+  const cleanedAdminPwd = cleanEnv(process.env.ADMIN_INIT_PASSWORD);
+  if (!pwdDone && cleanedAdminPwd) {
+    const repairedHash = await bcryptHash(cleanedAdminPwd, 12);
+    await dbRun('UPDATE creators SET password_hash = ? WHERE id = ?', [repairedHash, banana.id]);
+    await dbRun("INSERT INTO schema_migrations (key) VALUES ('v2_repair_admin_init_password')");
+    console.log('[migration] Repaired primary admin password hash from cleaned ADMIN_INIT_PASSWORD');
   }
 
   // 10. Pre-seed 2 authentic English Runeterra Showcase threads if none exist
@@ -732,8 +776,8 @@ async function resolveOrCreateSpeakerId(creatorId, speakerId, customName, isAnon
 app.get('/api/auth/providers', (req, res) => {
   res.json({
     password: true,
-    google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    github: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET),
+    google: Boolean(cleanEnv(process.env.GOOGLE_CLIENT_ID) && cleanEnv(process.env.GOOGLE_CLIENT_SECRET)),
+    github: Boolean(cleanEnv(process.env.GITHUB_CLIENT_ID) && cleanEnv(process.env.GITHUB_CLIENT_SECRET)),
   });
 });
 
@@ -904,21 +948,24 @@ async function resolveOAuthCreator({ provider, providerUserId, providerUsername,
 }
 
 function getCallbackBaseUrl(req) {
-  if (process.env.BACKEND_PUBLIC_URL) return process.env.BACKEND_PUBLIC_URL.replace(/\/$/, '');
+  const pub = cleanEnv(process.env.BACKEND_PUBLIC_URL);
+  if (pub) return pub.replace(/\/$/, '');
   const proto = req.headers['x-forwarded-proto'] || req.protocol;
   return `${proto}://${req.get('host')}`;
 }
 
 function defaultFrontendCallback() {
-  return process.env.FRONTEND_URL
-    ? `${process.env.FRONTEND_URL.replace(/\/$/, '')}/runeterra/auth/callback`
+  const fe = cleanEnv(process.env.FRONTEND_URL);
+  return fe
+    ? `${fe.replace(/\/$/, '')}/runeterra/auth/callback`
     : 'https://bnnchamploo.github.io/runeterra/auth/callback';
 }
 
-// GitHub OAuth (scope: read:user — NO email)
+// GitHub OAuth (scope: read:user)
 app.get('/api/auth/github/start', (req, res) => {
-  const clientId = process.env.GITHUB_CLIENT_ID;
-  if (!clientId || !process.env.GITHUB_CLIENT_SECRET) {
+  const clientId = cleanEnv(process.env.GITHUB_CLIENT_ID);
+  const clientSecret = cleanEnv(process.env.GITHUB_CLIENT_SECRET);
+  if (!clientId || !clientSecret) {
     return res.status(503).json({ error: 'GitHub OAuth is not configured on this server' });
   }
   const requestedRedirect = req.query.redirect;
@@ -963,8 +1010,8 @@ app.get('/api/auth/github/callback', async (req, res) => {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        client_id: process.env.GITHUB_CLIENT_ID,
-        client_secret: process.env.GITHUB_CLIENT_SECRET,
+        client_id: cleanEnv(process.env.GITHUB_CLIENT_ID),
+        client_secret: cleanEnv(process.env.GITHUB_CLIENT_SECRET),
         code: String(code || ''),
         redirect_uri: `${getCallbackBaseUrl(req)}/api/auth/github/callback`,
       }),
@@ -1004,10 +1051,11 @@ app.get('/api/auth/github/callback', async (req, res) => {
   }
 });
 
-// Google OAuth (scope: openid profile — NO email)
+// Google OAuth (scope: openid profile)
 app.get('/api/auth/google/start', (req, res) => {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
+  const clientId = cleanEnv(process.env.GOOGLE_CLIENT_ID);
+  const clientSecret = cleanEnv(process.env.GOOGLE_CLIENT_SECRET);
+  if (!clientId || !clientSecret) {
     return res.status(503).json({ error: 'Google OAuth is not configured on this server' });
   }
   const requestedRedirect = req.query.redirect;
@@ -1054,8 +1102,8 @@ app.get('/api/auth/google/callback', async (req, res) => {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code: String(code || ''),
-        client_id: process.env.GOOGLE_CLIENT_ID,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        client_id: cleanEnv(process.env.GOOGLE_CLIENT_ID),
+        client_secret: cleanEnv(process.env.GOOGLE_CLIENT_SECRET),
         redirect_uri: `${getCallbackBaseUrl(req)}/api/auth/google/callback`,
         grant_type: 'authorization_code',
       }),

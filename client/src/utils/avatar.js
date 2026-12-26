@@ -1,365 +1,710 @@
-// 英雄名称映射（从 heroes.js 提取）
+import { getUploadUrl } from './config';
+
+const DDRAGON_VERSION = '16.24.1';
+
 const HEROES_MAP = {
-  '亚托克斯': 'Aatrox', 'Aatrox': 'Aatrox',
-  '阿狸': 'Ahri', 'Ahri': 'Ahri',
-  '阿卡丽': 'Akali', 'Akali': 'Akali',
-  '阿克尚': 'Akshan', 'Akshan': 'Akshan',
-  '阿利斯塔': 'Alistar', 'Alistar': 'Alistar',
-  '阿木木': 'Amumu', 'Amumu': 'Amumu',
-  '艾尼维亚': 'Anivia', 'Anivia': 'Anivia',
-  '安妮': 'Annie', 'Annie': 'Annie',
-  '厄斐琉斯': 'Aphelios', 'Aphelios': 'Aphelios',
-  '艾希': 'Ashe', 'Ashe': 'Ashe',
-  '奥瑞利安·索尔': 'AurelionSol', 'AurelionSol': 'AurelionSol',
-  '阿兹尔': 'Azir', 'Azir': 'Azir',
-  '巴德': 'Bard', 'Bard': 'Bard',
-  '卑尔维斯': 'Belveth', 'Belveth': 'Belveth',
-  '布里茨': 'Blitzcrank', 'Blitzcrank': 'Blitzcrank',
-  '布兰德': 'Brand', 'Brand': 'Brand',
-  '布隆': 'Braum', 'Braum': 'Braum',
-  '布蕾尔': 'Briar', 'Briar': 'Briar',
-  '凯特琳': 'Caitlyn', 'Caitlyn': 'Caitlyn',
-  '卡蜜尔': 'Camille', 'Camille': 'Camille',
-  '卡西奥佩娅': 'Cassiopeia', 'Cassiopeia': 'Cassiopeia',
-  '科加斯': 'Chogath', 'Chogath': 'Chogath',
-  '库奇': 'Corki', 'Corki': 'Corki',
-  '德莱厄斯': 'Darius', 'Darius': 'Darius',
-  '黛安娜': 'Diana', 'Diana': 'Diana',
-  '德莱文': 'Draven', 'Draven': 'Draven',
-  '蒙多医生': 'DrMundo', 'DrMundo': 'DrMundo',
-  '艾克': 'Ekko', 'Ekko': 'Ekko',
-  '伊莉丝': 'Elise', 'Elise': 'Elise',
-  '伊芙琳': 'Evelynn', 'Evelynn': 'Evelynn',
-  '伊泽瑞尔': 'Ezreal', 'Ezreal': 'Ezreal',
-  '费德提克': 'Fiddlesticks', 'Fiddlesticks': 'Fiddlesticks',
-  '菲奥娜': 'Fiora', 'Fiora': 'Fiora',
-  '菲兹': 'Fizz', 'Fizz': 'Fizz',
-  '加里奥': 'Galio', 'Galio': 'Galio',
-  '普朗克': 'Gangplank', 'Gangplank': 'Gangplank',
-  '盖伦': 'Garen', 'Garen': 'Garen',
-  '纳尔': 'Gnar', 'Gnar': 'Gnar',
-  '古拉加斯': 'Gragas', 'Gragas': 'Gragas',
-  '格雷福斯': 'Graves', 'Graves': 'Graves',
-  '格温': 'Gwen', 'Gwen': 'Gwen',
-  '赫卡里姆': 'Hecarim', 'Hecarim': 'Hecarim',
-  '黑默丁格': 'Heimerdinger', 'Heimerdinger': 'Heimerdinger',
-  '彗': 'Hwei', 'Hwei': 'Hwei',
-  '俄洛伊': 'Illaoi', 'Illaoi': 'Illaoi',
-  '艾瑞莉娅': 'Irelia', 'Irelia': 'Irelia',
-  '艾翁': 'Ivern', 'Ivern': 'Ivern',
-  '迦娜': 'Janna', 'Janna': 'Janna',
-  '嘉文四世': 'JarvanIV', 'JarvanIV': 'JarvanIV',
-  '贾克斯': 'Jax', 'Jax': 'Jax',
-  '杰斯': 'Jayce', 'Jayce': 'Jayce',
-  '烬': 'Jhin', 'Jhin': 'Jhin',
-  '金克丝': 'Jinx', 'Jinx': 'Jinx',
-  '卡莎': 'Kaisa', 'Kaisa': 'Kaisa',
-  '卡莉丝塔': 'Kalista', 'Kalista': 'Kalista',
-  '卡尔玛': 'Karma', 'Karma': 'Karma',
-  '卡尔萨斯': 'Karthus', 'Karthus': 'Karthus',
-  '卡萨丁': 'Kassadin', 'Kassadin': 'Kassadin',
-  '卡特琳娜': 'Katarina', 'Katarina': 'Katarina',
-  '凯尔': 'Kayle', 'Kayle': 'Kayle',
-  '凯隐': 'Kayn', 'Kayn': 'Kayn',
-  '凯南': 'Kennen', 'Kennen': 'Kennen',
-  '卡兹克': 'Khazix', 'Khazix': 'Khazix',
-  '千珏': 'Kindred', 'Kindred': 'Kindred',
-  '克烈': 'Kled', 'Kled': 'Kled',
-  '克格莫': 'KogMaw', 'KogMaw': 'KogMaw',
-  '奎桑提': 'KSante', 'KSante': 'KSante',
-  '乐芙兰': 'Leblanc', 'Leblanc': 'Leblanc',
-  '李青': 'LeeSin', 'LeeSin': 'LeeSin',
-  '蕾欧娜': 'Leona', 'Leona': 'Leona',
-  '莉莉娅': 'Lillia', 'Lillia': 'Lillia',
-  '丽桑卓': 'Lissandra', 'Lissandra': 'Lissandra',
-  '卢锡安': 'Lucian', 'Lucian': 'Lucian',
-  '璐璐': 'Lulu', 'Lulu': 'Lulu',
-  '拉克丝': 'Lux', 'Lux': 'Lux',
-  '墨菲特': 'Malphite', 'Malphite': 'Malphite',
-  '马尔扎哈': 'Malzahar', 'Malzahar': 'Malzahar',
-  '茂凯': 'Maokai', 'Maokai': 'Maokai',
-  '易': 'MasterYi', 'MasterYi': 'MasterYi',
-  '米利欧': 'Milio', 'Milio': 'Milio',
-  '厄运小姐': 'MissFortune', 'MissFortune': 'MissFortune',
-  '莫德凯撒': 'Mordekaiser', 'Mordekaiser': 'Mordekaiser',
-  '莫甘娜': 'Morgana', 'Morgana': 'Morgana',
-  '纳亚菲利': 'Naafiri', 'Naafiri': 'Naafiri',
-  '娜美': 'Nami', 'Nami': 'Nami',
-  '内瑟斯': 'Nasus', 'Nasus': 'Nasus',
-  '诺提勒斯': 'Nautilus', 'Nautilus': 'Nautilus',
-  '妮蔻': 'Neeko', 'Neeko': 'Neeko',
-  '奈德丽': 'Nidalee', 'Nidalee': 'Nidalee',
-  '尼菈': 'Nilah', 'Nilah': 'Nilah',
-  '魔腾': 'Nocturne', 'Nocturne': 'Nocturne',
-  '努努和威朗普': 'Nunu', 'Nunu': 'Nunu',
-  '奥拉夫': 'Olaf', 'Olaf': 'Olaf',
-  '奥莉安娜': 'Orianna', 'Orianna': 'Orianna',
-  '奥恩': 'Ornn', 'Ornn': 'Ornn',
-  '潘森': 'Pantheon', 'Pantheon': 'Pantheon',
-  '波比': 'Poppy', 'Poppy': 'Poppy',
-  '派克': 'Pyke', 'Pyke': 'Pyke',
-  '奇亚娜': 'Qiyana', 'Qiyana': 'Qiyana',
-  '奎因': 'Quinn', 'Quinn': 'Quinn',
-  '洛': 'Rakan', 'Rakan': 'Rakan',
-  '拉莫斯': 'Rammus', 'Rammus': 'Rammus',
-  '雷克塞': 'RekSai', 'RekSai': 'RekSai',
-  '芮尔': 'Rell', 'Rell': 'Rell',
-  '烈娜塔': 'Renata', 'Renata': 'Renata',
-  '雷克顿': 'Renekton', 'Renekton': 'Renekton',
-  '雷恩加尔': 'Rengar', 'Rengar': 'Rengar',
-  '锐雯': 'Riven', 'Riven': 'Riven',
-  '兰博': 'Rumble', 'Rumble': 'Rumble',
-  '瑞兹': 'Ryze', 'Ryze': 'Ryze',
-  '莎弥拉': 'Samira', 'Samira': 'Samira',
-  '瑟庄妮': 'Sejuani', 'Sejuani': 'Sejuani',
-  '赛娜': 'Senna', 'Senna': 'Senna',
-  '萨勒芬妮': 'Seraphine', 'Seraphine': 'Seraphine',
-  '瑟提': 'Sett', 'Sett': 'Sett',
-  '萨科': 'Shaco', 'Shaco': 'Shaco',
-  '慎': 'Shen', 'Shen': 'Shen',
-  '希瓦娜': 'Shyvana', 'Shyvana': 'Shyvana',
-  '辛吉德': 'Singed', 'Singed': 'Singed',
-  '赛恩': 'Sion', 'Sion': 'Sion',
-  '希维尔': 'Sivir', 'Sivir': 'Sivir',
-  '斯卡纳': 'Skarner', 'Skarner': 'Skarner',
-  '娑娜': 'Sona', 'Sona': 'Sona',
-  '索拉卡': 'Soraka', 'Soraka': 'Soraka',
-  '斯维因': 'Swain', 'Swain': 'Swain',
-  '塞拉斯': 'Sylas', 'Sylas': 'Sylas',
-  '辛德拉': 'Syndra', 'Syndra': 'Syndra',
-  '塔姆': 'TahmKench', 'TahmKench': 'TahmKench',
-  '塔莉垭': 'Taliyah', 'Taliyah': 'Taliyah',
-  '泰隆': 'Talon', 'Talon': 'Talon',
-  '塔里克': 'Taric', 'Taric': 'Taric',
-  '提莫': 'Teemo', 'Teemo': 'Teemo',
-  '锤石': 'Thresh', 'Thresh': 'Thresh',
-  '崔丝塔娜': 'Tristana', 'Tristana': 'Tristana',
-  '特朗德尔': 'Trundle', 'Trundle': 'Trundle',
-  '泰达米尔': 'Tryndamere', 'Tryndamere': 'Tryndamere',
-  '崔斯特': 'TwistedFate', 'TwistedFate': 'TwistedFate',
-  '图奇': 'Twitch', 'Twitch': 'Twitch',
-  '乌迪尔': 'Udyr', 'Udyr': 'Udyr',
-  '厄加特': 'Urgot', 'Urgot': 'Urgot',
-  '韦鲁斯': 'Varus', 'Varus': 'Varus',
-  '薇恩': 'Vayne', 'Vayne': 'Vayne',
-  '维迦': 'Veigar', 'Veigar': 'Veigar',
-  '维克兹': 'Velkoz', 'Velkoz': 'Velkoz',
-  '薇古丝': 'Vex', 'Vex': 'Vex',
-  '蔚': 'Vi', 'Vi': 'Vi',
-  '佛耶戈': 'Viego', 'Viego': 'Viego',
-  '维克托': 'Viktor', 'Viktor': 'Viktor',
-  '弗拉基米尔': 'Vladimir', 'Vladimir': 'Vladimir',
-  '沃利贝尔': 'Volibear', 'Volibear': 'Volibear',
-  '沃里克': 'Warwick', 'Warwick': 'Warwick',
-  '霞': 'Xayah', 'Xayah': 'Xayah',
-  '泽拉斯': 'Xerath', 'Xerath': 'Xerath',
-  '赵信': 'XinZhao', 'XinZhao': 'XinZhao',
-  '亚索': 'Yasuo', 'Yasuo': 'Yasuo',
-  '永恩': 'Yone', 'Yone': 'Yone',
-  '约里克': 'Yorick', 'Yorick': 'Yorick',
-  '悠米': 'Yuumi', 'Yuumi': 'Yuumi',
-  '扎克': 'Zac', 'Zac': 'Zac',
-  '劫': 'Zed', 'Zed': 'Zed',
-  '泽丽': 'Zeri', 'Zeri': 'Zeri',
-  '吉格斯': 'Ziggs', 'Ziggs': 'Ziggs',
-  '基兰': 'Zilean', 'Zilean': 'Zilean',
-  '佐伊': 'Zoe', 'Zoe': 'Zoe',
-  '婕拉': 'Zyra', 'Zyra': 'Zyra',
+  "亚托克斯": "Aatrox",
+  "Aatrox": "Aatrox",
+  "阿狸": "Ahri",
+  "Ahri": "Ahri",
+  "阿卡丽": "Akali",
+  "Akali": "Akali",
+  "阿克尚": "Akshan",
+  "Akshan": "Akshan",
+  "阿利斯塔": "Alistar",
+  "Alistar": "Alistar",
+  "安蓓萨": "Ambessa",
+  "Ambessa": "Ambessa",
+  "阿木木": "Amumu",
+  "Amumu": "Amumu",
+  "艾尼维亚": "Anivia",
+  "Anivia": "Anivia",
+  "安妮": "Annie",
+  "Annie": "Annie",
+  "厄斐琉斯": "Aphelios",
+  "Aphelios": "Aphelios",
+  "艾希": "Ashe",
+  "Ashe": "Ashe",
+  "奥瑞利安·索尔": "AurelionSol",
+  "AurelionSol": "AurelionSol",
+  "阿萝拉": "Aurora",
+  "Aurora": "Aurora",
+  "阿兹尔": "Azir",
+  "Azir": "Azir",
+  "巴德": "Bard",
+  "Bard": "Bard",
+  "卑尔维斯": "Belveth",
+  "Belveth": "Belveth",
+  "布里茨": "Blitzcrank",
+  "Blitzcrank": "Blitzcrank",
+  "布兰德": "Brand",
+  "Brand": "Brand",
+  "布隆": "Braum",
+  "Braum": "Braum",
+  "贝蕾亚": "Briar",
+  "Briar": "Briar",
+  "凯特琳": "Caitlyn",
+  "Caitlyn": "Caitlyn",
+  "卡蜜尔": "Camille",
+  "Camille": "Camille",
+  "卡西奥佩娅": "Cassiopeia",
+  "Cassiopeia": "Cassiopeia",
+  "科加斯": "Chogath",
+  "Chogath": "Chogath",
+  "库奇": "Corki",
+  "Corki": "Corki",
+  "德莱厄斯": "Darius",
+  "Darius": "Darius",
+  "黛安娜": "Diana",
+  "Diana": "Diana",
+  "德莱文": "Draven",
+  "Draven": "Draven",
+  "蒙多医生": "DrMundo",
+  "DrMundo": "DrMundo",
+  "艾克": "Ekko",
+  "Ekko": "Ekko",
+  "伊莉丝": "Elise",
+  "Elise": "Elise",
+  "伊芙琳": "Evelynn",
+  "Evelynn": "Evelynn",
+  "伊泽瑞尔": "Ezreal",
+  "Ezreal": "Ezreal",
+  "费德提克": "Fiddlesticks",
+  "Fiddlesticks": "Fiddlesticks",
+  "菲奥娜": "Fiora",
+  "Fiora": "Fiora",
+  "菲兹": "Fizz",
+  "Fizz": "Fizz",
+  "加里奥": "Galio",
+  "Galio": "Galio",
+  "普朗克": "Gangplank",
+  "Gangplank": "Gangplank",
+  "盖伦": "Garen",
+  "Garen": "Garen",
+  "纳尔": "Gnar",
+  "Gnar": "Gnar",
+  "古拉加斯": "Gragas",
+  "Gragas": "Gragas",
+  "格雷福斯": "Graves",
+  "Graves": "Graves",
+  "格温": "Gwen",
+  "Gwen": "Gwen",
+  "赫卡里姆": "Hecarim",
+  "Hecarim": "Hecarim",
+  "黑默丁格": "Heimerdinger",
+  "Heimerdinger": "Heimerdinger",
+  "彗": "Hwei",
+  "Hwei": "Hwei",
+  "俄洛伊": "Illaoi",
+  "Illaoi": "Illaoi",
+  "艾瑞莉娅": "Irelia",
+  "Irelia": "Irelia",
+  "艾翁": "Ivern",
+  "Ivern": "Ivern",
+  "迦娜": "Janna",
+  "Janna": "Janna",
+  "嘉文四世": "JarvanIV",
+  "JarvanIV": "JarvanIV",
+  "贾克斯": "Jax",
+  "Jax": "Jax",
+  "杰斯": "Jayce",
+  "Jayce": "Jayce",
+  "烬": "Jhin",
+  "Jhin": "Jhin",
+  "金克丝": "Jinx",
+  "Jinx": "Jinx",
+  "卡莎": "Kaisa",
+  "Kaisa": "Kaisa",
+  "卡莉丝塔": "Kalista",
+  "Kalista": "Kalista",
+  "卡尔玛": "Karma",
+  "Karma": "Karma",
+  "卡尔萨斯": "Karthus",
+  "Karthus": "Karthus",
+  "卡萨丁": "Kassadin",
+  "Kassadin": "Kassadin",
+  "卡特琳娜": "Katarina",
+  "Katarina": "Katarina",
+  "凯尔": "Kayle",
+  "Kayle": "Kayle",
+  "凯隐": "Kayn",
+  "Kayn": "Kayn",
+  "凯南": "Kennen",
+  "Kennen": "Kennen",
+  "卡兹克": "Khazix",
+  "Khazix": "Khazix",
+  "千珏": "Kindred",
+  "Kindred": "Kindred",
+  "克烈": "Kled",
+  "Kled": "Kled",
+  "克格莫": "KogMaw",
+  "KogMaw": "KogMaw",
+  "奎桑提": "KSante",
+  "KSante": "KSante",
+  "乐芙兰": "Leblanc",
+  "Leblanc": "Leblanc",
+  "李青": "LeeSin",
+  "LeeSin": "LeeSin",
+  "蕾欧娜": "Leona",
+  "Leona": "Leona",
+  "莉莉娅": "Lillia",
+  "Lillia": "Lillia",
+  "丽桑卓": "Lissandra",
+  "Lissandra": "Lissandra",
+  "洛克": "Locke",
+  "Locke": "Locke",
+  "卢锡安": "Lucian",
+  "Lucian": "Lucian",
+  "璐璐": "Lulu",
+  "Lulu": "Lulu",
+  "拉克丝": "Lux",
+  "Lux": "Lux",
+  "墨菲特": "Malphite",
+  "Malphite": "Malphite",
+  "玛尔扎哈": "Malzahar",
+  "Malzahar": "Malzahar",
+  "茂凯": "Maokai",
+  "Maokai": "Maokai",
+  "易": "MasterYi",
+  "MasterYi": "MasterYi",
+  "梅尔": "Mel",
+  "Mel": "Mel",
+  "米利欧": "Milio",
+  "Milio": "Milio",
+  "厄运小姐": "MissFortune",
+  "MissFortune": "MissFortune",
+  "孙悟空": "MonkeyKing",
+  "MonkeyKing": "MonkeyKing",
+  "莫德凯撒": "Mordekaiser",
+  "Mordekaiser": "Mordekaiser",
+  "莫甘娜": "Morgana",
+  "Morgana": "Morgana",
+  "纳亚菲利": "Naafiri",
+  "Naafiri": "Naafiri",
+  "娜美": "Nami",
+  "Nami": "Nami",
+  "内瑟斯": "Nasus",
+  "Nasus": "Nasus",
+  "诺提勒斯": "Nautilus",
+  "Nautilus": "Nautilus",
+  "妮蔻": "Neeko",
+  "Neeko": "Neeko",
+  "奈德丽": "Nidalee",
+  "Nidalee": "Nidalee",
+  "尼菈": "Nilah",
+  "Nilah": "Nilah",
+  "魔腾": "Nocturne",
+  "Nocturne": "Nocturne",
+  "努努和威朗普": "Nunu",
+  "Nunu": "Nunu",
+  "奥拉夫": "Olaf",
+  "Olaf": "Olaf",
+  "奥莉安娜": "Orianna",
+  "Orianna": "Orianna",
+  "奥恩": "Ornn",
+  "Ornn": "Ornn",
+  "潘森": "Pantheon",
+  "Pantheon": "Pantheon",
+  "波比": "Poppy",
+  "Poppy": "Poppy",
+  "派克": "Pyke",
+  "Pyke": "Pyke",
+  "奇亚娜": "Qiyana",
+  "Qiyana": "Qiyana",
+  "奎因": "Quinn",
+  "Quinn": "Quinn",
+  "洛": "Rakan",
+  "Rakan": "Rakan",
+  "拉莫斯": "Rammus",
+  "Rammus": "Rammus",
+  "雷克塞": "RekSai",
+  "RekSai": "RekSai",
+  "芮尔": "Rell",
+  "Rell": "Rell",
+  "烈娜塔 · 戈拉斯克": "Renata",
+  "Renata": "Renata",
+  "雷克顿": "Renekton",
+  "Renekton": "Renekton",
+  "雷恩加尔": "Rengar",
+  "Rengar": "Rengar",
+  "锐雯": "Riven",
+  "Riven": "Riven",
+  "兰博": "Rumble",
+  "Rumble": "Rumble",
+  "瑞兹": "Ryze",
+  "Ryze": "Ryze",
+  "莎弥拉": "Samira",
+  "Samira": "Samira",
+  "瑟庄妮": "Sejuani",
+  "Sejuani": "Sejuani",
+  "赛娜": "Senna",
+  "Senna": "Senna",
+  "萨勒芬妮": "Seraphine",
+  "Seraphine": "Seraphine",
+  "瑟提": "Sett",
+  "Sett": "Sett",
+  "萨科": "Shaco",
+  "Shaco": "Shaco",
+  "慎": "Shen",
+  "Shen": "Shen",
+  "希瓦娜": "Shyvana",
+  "Shyvana": "Shyvana",
+  "辛吉德": "Singed",
+  "Singed": "Singed",
+  "赛恩": "Sion",
+  "Sion": "Sion",
+  "希维尔": "Sivir",
+  "Sivir": "Sivir",
+  "斯卡纳": "Skarner",
+  "Skarner": "Skarner",
+  "斯莫德": "Smolder",
+  "Smolder": "Smolder",
+  "娑娜": "Sona",
+  "Sona": "Sona",
+  "索拉卡": "Soraka",
+  "Soraka": "Soraka",
+  "斯维因": "Swain",
+  "Swain": "Swain",
+  "塞拉斯": "Sylas",
+  "Sylas": "Sylas",
+  "辛德拉": "Syndra",
+  "Syndra": "Syndra",
+  "塔姆": "TahmKench",
+  "TahmKench": "TahmKench",
+  "塔莉垭": "Taliyah",
+  "Taliyah": "Taliyah",
+  "泰隆": "Talon",
+  "Talon": "Talon",
+  "塔里克": "Taric",
+  "Taric": "Taric",
+  "提莫": "Teemo",
+  "Teemo": "Teemo",
+  "锤石": "Thresh",
+  "Thresh": "Thresh",
+  "崔丝塔娜": "Tristana",
+  "Tristana": "Tristana",
+  "特朗德尔": "Trundle",
+  "Trundle": "Trundle",
+  "泰达米尔": "Tryndamere",
+  "Tryndamere": "Tryndamere",
+  "崔斯特": "TwistedFate",
+  "TwistedFate": "TwistedFate",
+  "图奇": "Twitch",
+  "Twitch": "Twitch",
+  "乌迪尔": "Udyr",
+  "Udyr": "Udyr",
+  "厄加特": "Urgot",
+  "Urgot": "Urgot",
+  "韦鲁斯": "Varus",
+  "Varus": "Varus",
+  "薇恩": "Vayne",
+  "Vayne": "Vayne",
+  "维迦": "Veigar",
+  "Veigar": "Veigar",
+  "维克兹": "Velkoz",
+  "Velkoz": "Velkoz",
+  "薇古丝": "Vex",
+  "Vex": "Vex",
+  "蔚": "Vi",
+  "Vi": "Vi",
+  "佛耶戈": "Viego",
+  "Viego": "Viego",
+  "维克托": "Viktor",
+  "Viktor": "Viktor",
+  "弗拉基米尔": "Vladimir",
+  "Vladimir": "Vladimir",
+  "沃利贝尔": "Volibear",
+  "Volibear": "Volibear",
+  "沃里克": "Warwick",
+  "Warwick": "Warwick",
+  "霞": "Xayah",
+  "Xayah": "Xayah",
+  "泽拉斯": "Xerath",
+  "Xerath": "Xerath",
+  "赵信": "XinZhao",
+  "XinZhao": "XinZhao",
+  "亚索": "Yasuo",
+  "Yasuo": "Yasuo",
+  "永恩": "Yone",
+  "Yone": "Yone",
+  "约里克": "Yorick",
+  "Yorick": "Yorick",
+  "芸阿娜": "Yunara",
+  "Yunara": "Yunara",
+  "悠米": "Yuumi",
+  "Yuumi": "Yuumi",
+  "亚恒": "Zaahen",
+  "Zaahen": "Zaahen",
+  "扎克": "Zac",
+  "Zac": "Zac",
+  "劫": "Zed",
+  "Zed": "Zed",
+  "泽丽": "Zeri",
+  "Zeri": "Zeri",
+  "吉格斯": "Ziggs",
+  "Ziggs": "Ziggs",
+  "基兰": "Zilean",
+  "Zilean": "Zilean",
+  "佐伊": "Zoe",
+  "Zoe": "Zoe",
+  "婕拉": "Zyra",
+  "Zyra": "Zyra",
+  "布蕾尔": "Briar",
+  "悟空": "MonkeyKing",
+  "盲僧": "LeeSin",
+  "剑圣": "MasterYi",
+  "EZ": "Ezreal"
 };
 
-// 支持的图片格式
-const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'webp'];
+const ID_TO_CN_MAP = {
+  "Aatrox": "亚托克斯",
+  "Ahri": "阿狸",
+  "Akali": "阿卡丽",
+  "Akshan": "阿克尚",
+  "Alistar": "阿利斯塔",
+  "Ambessa": "安蓓萨",
+  "Amumu": "阿木木",
+  "Anivia": "艾尼维亚",
+  "Annie": "安妮",
+  "Aphelios": "厄斐琉斯",
+  "Ashe": "艾希",
+  "AurelionSol": "奥瑞利安·索尔",
+  "Aurora": "阿萝拉",
+  "Azir": "阿兹尔",
+  "Bard": "巴德",
+  "Belveth": "卑尔维斯",
+  "Blitzcrank": "布里茨",
+  "Brand": "布兰德",
+  "Braum": "布隆",
+  "Briar": "贝蕾亚",
+  "Caitlyn": "凯特琳",
+  "Camille": "卡蜜尔",
+  "Cassiopeia": "卡西奥佩娅",
+  "Chogath": "科加斯",
+  "Corki": "库奇",
+  "Darius": "德莱厄斯",
+  "Diana": "黛安娜",
+  "Draven": "德莱文",
+  "DrMundo": "蒙多医生",
+  "Ekko": "艾克",
+  "Elise": "伊莉丝",
+  "Evelynn": "伊芙琳",
+  "Ezreal": "伊泽瑞尔",
+  "Fiddlesticks": "费德提克",
+  "Fiora": "菲奥娜",
+  "Fizz": "菲兹",
+  "Galio": "加里奥",
+  "Gangplank": "普朗克",
+  "Garen": "盖伦",
+  "Gnar": "纳尔",
+  "Gragas": "古拉加斯",
+  "Graves": "格雷福斯",
+  "Gwen": "格温",
+  "Hecarim": "赫卡里姆",
+  "Heimerdinger": "黑默丁格",
+  "Hwei": "彗",
+  "Illaoi": "俄洛伊",
+  "Irelia": "艾瑞莉娅",
+  "Ivern": "艾翁",
+  "Janna": "迦娜",
+  "JarvanIV": "嘉文四世",
+  "Jax": "贾克斯",
+  "Jayce": "杰斯",
+  "Jhin": "烬",
+  "Jinx": "金克丝",
+  "Kaisa": "卡莎",
+  "Kalista": "卡莉丝塔",
+  "Karma": "卡尔玛",
+  "Karthus": "卡尔萨斯",
+  "Kassadin": "卡萨丁",
+  "Katarina": "卡特琳娜",
+  "Kayle": "凯尔",
+  "Kayn": "凯隐",
+  "Kennen": "凯南",
+  "Khazix": "卡兹克",
+  "Kindred": "千珏",
+  "Kled": "克烈",
+  "KogMaw": "克格莫",
+  "KSante": "奎桑提",
+  "Leblanc": "乐芙兰",
+  "LeeSin": "李青",
+  "Leona": "蕾欧娜",
+  "Lillia": "莉莉娅",
+  "Lissandra": "丽桑卓",
+  "Locke": "洛克",
+  "Lucian": "卢锡安",
+  "Lulu": "璐璐",
+  "Lux": "拉克丝",
+  "Malphite": "墨菲特",
+  "Malzahar": "玛尔扎哈",
+  "Maokai": "茂凯",
+  "MasterYi": "易",
+  "Mel": "梅尔",
+  "Milio": "米利欧",
+  "MissFortune": "厄运小姐",
+  "MonkeyKing": "孙悟空",
+  "Mordekaiser": "莫德凯撒",
+  "Morgana": "莫甘娜",
+  "Naafiri": "纳亚菲利",
+  "Nami": "娜美",
+  "Nasus": "内瑟斯",
+  "Nautilus": "诺提勒斯",
+  "Neeko": "妮蔻",
+  "Nidalee": "奈德丽",
+  "Nilah": "尼菈",
+  "Nocturne": "魔腾",
+  "Nunu": "努努和威朗普",
+  "Olaf": "奥拉夫",
+  "Orianna": "奥莉安娜",
+  "Ornn": "奥恩",
+  "Pantheon": "潘森",
+  "Poppy": "波比",
+  "Pyke": "派克",
+  "Qiyana": "奇亚娜",
+  "Quinn": "奎因",
+  "Rakan": "洛",
+  "Rammus": "拉莫斯",
+  "RekSai": "雷克塞",
+  "Rell": "芮尔",
+  "Renata": "烈娜塔 · 戈拉斯克",
+  "Renekton": "雷克顿",
+  "Rengar": "雷恩加尔",
+  "Riven": "锐雯",
+  "Rumble": "兰博",
+  "Ryze": "瑞兹",
+  "Samira": "莎弥拉",
+  "Sejuani": "瑟庄妮",
+  "Senna": "赛娜",
+  "Seraphine": "萨勒芬妮",
+  "Sett": "瑟提",
+  "Shaco": "萨科",
+  "Shen": "慎",
+  "Shyvana": "希瓦娜",
+  "Singed": "辛吉德",
+  "Sion": "赛恩",
+  "Sivir": "希维尔",
+  "Skarner": "斯卡纳",
+  "Smolder": "斯莫德",
+  "Sona": "娑娜",
+  "Soraka": "索拉卡",
+  "Swain": "斯维因",
+  "Sylas": "塞拉斯",
+  "Syndra": "辛德拉",
+  "TahmKench": "塔姆",
+  "Taliyah": "塔莉垭",
+  "Talon": "泰隆",
+  "Taric": "塔里克",
+  "Teemo": "提莫",
+  "Thresh": "锤石",
+  "Tristana": "崔丝塔娜",
+  "Trundle": "特朗德尔",
+  "Tryndamere": "泰达米尔",
+  "TwistedFate": "崔斯特",
+  "Twitch": "图奇",
+  "Udyr": "乌迪尔",
+  "Urgot": "厄加特",
+  "Varus": "韦鲁斯",
+  "Vayne": "薇恩",
+  "Veigar": "维迦",
+  "Velkoz": "维克兹",
+  "Vex": "薇古丝",
+  "Vi": "蔚",
+  "Viego": "佛耶戈",
+  "Viktor": "维克托",
+  "Vladimir": "弗拉基米尔",
+  "Volibear": "沃利贝尔",
+  "Warwick": "沃里克",
+  "Xayah": "霞",
+  "Xerath": "泽拉斯",
+  "XinZhao": "赵信",
+  "Yasuo": "亚索",
+  "Yone": "永恩",
+  "Yorick": "约里克",
+  "Yunara": "芸阿娜",
+  "Yuumi": "悠米",
+  "Zaahen": "亚恒",
+  "Zac": "扎克",
+  "Zed": "劫",
+  "Zeri": "泽丽",
+  "Ziggs": "吉格斯",
+  "Zilean": "基兰",
+  "Zoe": "佐伊",
+  "Zyra": "婕拉"
+};
 
-/**
- * 根据用户名获取可能的头像文件名（中文名和英文名）
- */
-function getPossibleAvatarNames(username) {
-  if (!username) return [];
-  
-  const names = [username]; // 原始用户名
-  
-  // 如果用户名在映射中，添加对应的英文名或中文名
-  if (HEROES_MAP[username]) {
-    const mappedName = HEROES_MAP[username];
-    if (mappedName !== username) {
-      names.push(mappedName);
-    }
-  }
-  
-  // 尝试查找反向映射（英文名 -> 中文名）
-  for (const [cnName, enName] of Object.entries(HEROES_MAP)) {
-    if (enName === username && cnName !== username) {
-      names.push(cnName);
-      break;
-    }
-  }
-  
-  return [...new Set(names)]; // 去重
-}
-
-/**
- * 生成默认头像URL列表（按优先级排序）
- * 默认头像始终从前端静态资源获取（/avatar/），不依赖后端
- */
-function getDefaultAvatarUrls(username) {
-  const names = getPossibleAvatarNames(username);
-  const urls = [];
-  
-  // 默认头像始终从前端静态资源获取（public/avatar/）
-  // 使用 Vite 的 BASE_URL 确保包含 base 配置（/runeterra/）
-  // import.meta.env.BASE_URL 在生产环境是 '/runeterra/'，开发环境是 '/'
-  const baseUrl = import.meta.env.BASE_URL || '/';
-  const basePath = `${baseUrl}avatar`.replace(/\/+/g, '/');  // 确保路径正确拼接，移除多余的斜杠
-  
-  for (const name of names) {
-    for (const ext of IMAGE_EXTENSIONS) {
-      // 使用 encodeURIComponent 确保中文文件名正确编码
-      // 但只编码文件名部分，不编码路径分隔符
-      const encodedName = encodeURIComponent(name);
-      urls.push(`${basePath}/${encodedName}.${ext}`);
-    }
-  }
-  
-  return urls;
-}
-
-/**
- * 获取头像URL
- * @param {string} avatar - 数据库中的头像路径（如 'avatars/xxx.jpg' 或 null）
- * @param {string} username - 用户名（用于查找默认头像）
- * @returns {string} 头像URL
- */
-import { getUploadUrl, getApiBaseUrl } from './config';
+const LOCAL_AVATAR_MAP = {
+  "ATI": "ATI.jpeg",
+  "momo": "momo.jpg",
+  "丽桑卓": "丽桑卓.jpeg",
+  "乌迪尔": "乌迪尔.jpeg",
+  "乐芙兰": "乐芙兰.jpg",
+  "亚索": "亚索.jpeg",
+  "伊泽瑞尔": "伊泽瑞尔.jpg",
+  "伊莉丝": "伊莉丝.jpg",
+  "佛耶戈": "佛耶戈.jpg",
+  "克烈": "克烈.jpg",
+  "内瑟斯": "内瑟斯.jpeg",
+  "凯尔": "凯尔.jpeg",
+  "刷到什么看什么吧": "刷到什么看什么吧.jpeg",
+  "加里奥": "加里奥.jpeg",
+  "努努和威朗普": "努努和威朗普.jpeg",
+  "卡特琳娜": "卡特琳娜.jpg",
+  "卡莉丝塔": "卡莉丝塔.jpeg",
+  "卡西奥佩娅": "卡西奥佩娅.jpeg",
+  "厄斐琉斯": "厄斐琉斯.jpg",
+  "厄运小姐": "厄运小姐.jpeg",
+  "古拉加斯": "古拉加斯.jpeg",
+  "嘉文四世": "嘉文四世.jpeg",
+  "塔莉垭": "塔莉垭.jpeg",
+  "塞恩": "塞恩.jpg",
+  "奎桑提": "奎桑提.jpeg",
+  "奥恩": "奥恩.jpeg",
+  "奥拉夫": "奥拉夫.jpeg",
+  "娑娜": "娑娜.jpeg",
+  "崔丝塔娜": "崔丝塔娜.jpg",
+  "布里茨": "布里茨.jpeg",
+  "布隆": "布隆.jpeg",
+  "希维尔": "希维尔.jpeg",
+  "弗拉基米尔": "弗拉基米尔.jpg",
+  "德莱厄斯": "德莱厄斯.jpg",
+  "德莱文": "德莱文.jpeg",
+  "悟空": "悟空.jpeg",
+  "悠米": "悠米.jpg",
+  "拉克丝": "拉克丝.jpeg",
+  "提莫": "提莫.jpg",
+  "斯维因": "斯维因.jpg",
+  "格温": "格温.jpg",
+  "永恩": "永恩.jpeg",
+  "沃利贝尔": "沃利贝尔.jpeg",
+  "波比": "波比.jpg",
+  "泰达米尔": "泰达米尔.jpg",
+  "泽拉斯": "泽拉斯.jpeg",
+  "洛": "洛.jpeg",
+  "特朗德尔": "特朗德尔.jpeg",
+  "瑟庄妮": "瑟庄妮.jpeg",
+  "瑟提": "瑟提.jpg",
+  "璐璐": "璐璐.jpg",
+  "盖伦": "盖伦.jpeg",
+  "盲僧": "盲僧.jpeg",
+  "约里克": "约里克.jpg",
+  "纳尔": "纳尔.jpg",
+  "维迦": "维迦.jpg",
+  "艾希": "艾希.jpeg",
+  "艾维尼亚": "艾维尼亚.jpeg",
+  "茂凯": "茂凯.jpg",
+  "莎弥拉": "莎弥拉.jpg",
+  "莫德凯撒": "莫德凯撒.jpg",
+  "莫甘娜": "莫甘娜.jpeg",
+  "蔚": "蔚.jpg",
+  "薇古丝": "薇古丝.jpg",
+  "薇恩": "薇恩.jpeg",
+  "诺拉": "诺拉.jpg",
+  "贝蕾亚": "贝蕾亚.jpg",
+  "赫卡里姆": "赫卡里姆.jpg",
+  "赵信": "赵信.jpeg",
+  "金克丝": "金克丝.jpeg",
+  "鉴狗大师": "鉴狗大师.jpeg",
+  "锐雯": "锐雯.jpg",
+  "锤石": "锤石.jpg",
+  "阿兹尔": "阿兹尔.jpeg",
+  "阿卡丽": "阿卡丽.jpeg",
+  "阿狸": "阿狸.jpeg",
+  "阿芸娜": "阿芸娜.jpg",
+  "雷克顿": "雷克顿.jpeg",
+  "霞": "霞.jpeg",
+  "韦鲁斯": "韦鲁斯.jpeg",
+  "黑默丁格": "黑默丁格.jpg"
+};
 
 export { HEROES_MAP };
 
 export function getBuiltinChampionList() {
-  const seen = new Set();
-  const list = [];
-  for (const [k, v] of Object.entries(HEROES_MAP)) {
-    if (k !== v && !seen.has(v)) {
-      seen.add(v);
-      list.push({
-        id: `hero_${v}`,
-        is_builtin: true,
-        name: k,
-        username: k,
-        en_name: v,
-        avatar: '',
-        rank: '坚韧黑铁',
-        title: '',
-        identity: '英雄',
-        region: '',
-      });
+  return Object.entries(ID_TO_CN_MAP)
+    .map(([enId, cnName]) => ({
+      id: 'hero_' + enId,
+      is_builtin: true,
+      name: cnName,
+      username: cnName,
+      en_name: enId,
+      avatar: '',
+      rank: '坚韧黑铁',
+      title: '',
+      identity: '英雄',
+      region: '',
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+}
+
+function getLocalBasePath() {
+  const baseUrl = import.meta.env.BASE_URL || '/';
+  return (baseUrl + 'avatar').replace(/\/+/g, '/');
+}
+
+function findLocalAvatarFile(username) {
+  if (!username) return null;
+  if (LOCAL_AVATAR_MAP[username]) return LOCAL_AVATAR_MAP[username];
+
+  const mappedId = HEROES_MAP[username];
+  if (mappedId) {
+    if (LOCAL_AVATAR_MAP[mappedId]) return LOCAL_AVATAR_MAP[mappedId];
+    const cn = ID_TO_CN_MAP[mappedId];
+    if (cn && LOCAL_AVATAR_MAP[cn]) return LOCAL_AVATAR_MAP[cn];
+    // Legacy filename alias checks
+    for (const [alias, id] of Object.entries(HEROES_MAP)) {
+      if (id === mappedId && LOCAL_AVATAR_MAP[alias]) {
+        return LOCAL_AVATAR_MAP[alias];
+      }
     }
   }
-  return list.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+  return null;
+}
+
+export function getChampionDDragonUrl(username) {
+  if (!username) return '';
+  const champId = HEROES_MAP[username];
+  if (!champId || !ID_TO_CN_MAP[champId]) return '';
+  return `https://ddragon.leagueoflegends.com/cdn/${DDRAGON_VERSION}/img/champion/${champId}.png`;
 }
 
 export function getAvatarUrl(avatar, username) {
-  // 如果数据库中有头像且不是默认头像，使用数据库中的头像（从后端获取）
   if (avatar && avatar !== 'avatars/default-avatar.png' && avatar !== '') {
-    if (avatar.startsWith('data:') || avatar.startsWith('blob:')) {
+    if (avatar.startsWith('data:') || avatar.startsWith('blob:') || avatar.startsWith('http://') || avatar.startsWith('https://')) {
       return avatar;
     }
     return getUploadUrl(avatar);
   }
-  
-  // 否则，尝试使用默认头像（从前端静态资源获取）
-  const defaultUrls = getDefaultAvatarUrls(username);
-  // 返回第一个可能的URL，让浏览器尝试加载
-  // 如果第一个失败，会在 onError 中处理
-  const baseUrl = import.meta.env.BASE_URL || '/';
-  const defaultFallback = `${baseUrl}avatar/default.jpg`.replace(/\/+/g, '/');
-  return defaultUrls[0] || defaultFallback;
+
+  const localFile = findLocalAvatarFile(username);
+  if (localFile) {
+    return `${getLocalBasePath()}/${encodeURIComponent(localFile)}`;
+  }
+
+  return getChampionDDragonUrl(username);
 }
 
-/**
- * 创建头像加载错误处理函数
- * 当图片加载失败时，尝试默认头像，如果默认头像也失败则显示首字母fallback
- * @param {string} username - 用户名
- * @param {string} initialAvatar - 初始头像URL（用于判断是否已经尝试过默认头像）
- * @returns {function} 错误处理函数
- */
 export function createAvatarErrorHandler(username, initialAvatar) {
-  const defaultUrls = getDefaultAvatarUrls(username);
-  const API_BASE_URL = getApiBaseUrl();
-  
+  const ddragonUrl = getChampionDDragonUrl(username);
+  const localFile = findLocalAvatarFile(username);
+  const localUrl = localFile ? `${getLocalBasePath()}/${encodeURIComponent(localFile)}` : '';
+
   return function handleError(e) {
     const img = e.target;
-    
-    // 如果已经标记为完成，直接显示fallback
-    if (img.dataset.avatarFinished === 'true') {
-      img.style.display = 'none';
-      const fallback = img.nextElementSibling;
-      if (fallback) {
-        fallback.style.display = 'flex';
-      }
+    const step = parseInt(img.dataset.avatarStep || '0', 10);
+
+    // If custom/uploaded avatar failed, try local static avatar next
+    if (step === 0 && localUrl && initialAvatar !== localUrl) {
+      img.dataset.avatarStep = '1';
+      img.src = localUrl;
       return;
     }
-    
-    // 初始化或获取当前尝试的索引
-    let currentIndex = parseInt(img.dataset.avatarRetryIndex) || -1;
-    
-    // 如果初始头像是服务器路径（数据库中的头像），开始尝试默认头像列表（前端静态资源）
-    const API_BASE_URL = getApiBaseUrl();
-    if (initialAvatar && (initialAvatar.includes('localhost:3001') || initialAvatar.includes('/uploads/') || (API_BASE_URL && initialAvatar.includes(API_BASE_URL))) && currentIndex === -1) {
-      if (defaultUrls.length > 0) {
-        currentIndex = 0;
-        img.dataset.avatarRetryIndex = '0';
-        img.src = defaultUrls[0];
-        return;
-      } else {
-        // 没有默认URL，直接完成
-        img.dataset.avatarFinished = 'true';
-        img.style.display = 'none';
-        const fallback = img.nextElementSibling;
-        if (fallback) {
-          fallback.style.display = 'flex';
-        }
-        return;
-      }
-    }
-    
-    // 如果初始头像是默认头像路径（/avatar/开头或包含/runeterra/avatar/），找到当前URL在列表中的位置
-    // 注意：URL 中的文件名是编码后的，需要正确比较
-    const isDefaultAvatarPath = initialAvatar && (
-      initialAvatar.includes('/avatar/') || 
-      initialAvatar.includes('/runeterra/avatar/')
-    );
-    if (isDefaultAvatarPath && currentIndex === -1) {
-      // 找到当前 URL 在列表中的位置（需要匹配编码后的 URL）
-      const initialIndex = defaultUrls.findIndex(url => {
-        // 比较时需要考虑 URL 可能已经被浏览器解码或编码
-        return url === initialAvatar || decodeURIComponent(url) === decodeURIComponent(initialAvatar);
-      });
-      if (initialIndex >= 0 && initialIndex < defaultUrls.length - 1) {
-        currentIndex = initialIndex + 1;
-        img.dataset.avatarRetryIndex = String(currentIndex);
-        img.src = defaultUrls[currentIndex];
-        return;
-      } else {
-        // 已经是最后一个URL或找不到，直接完成
-        img.dataset.avatarFinished = 'true';
-        img.style.display = 'none';
-        const fallback = img.nextElementSibling;
-        if (fallback) {
-          fallback.style.display = 'flex';
-        }
-        return;
-      }
-    }
-    
-    // 如果正在尝试默认头像列表，继续尝试下一个
-    if (currentIndex >= 0 && currentIndex < defaultUrls.length - 1) {
-      currentIndex++;
-      img.dataset.avatarRetryIndex = String(currentIndex);
-      img.src = defaultUrls[currentIndex];
+    // Then try Riot Data Dragon official square icon
+    if (step <= 1 && ddragonUrl && img.src !== ddragonUrl) {
+      img.dataset.avatarStep = '2';
+      img.src = ddragonUrl;
       return;
     }
-    
-    // 如果所有默认头像都尝试过了，显示fallback并停止
-    img.dataset.avatarFinished = 'true';
+
+    // Finally reveal initial-letter fallback
     img.style.display = 'none';
     const fallback = img.nextElementSibling;
     if (fallback) {
@@ -367,4 +712,3 @@ export function createAvatarErrorHandler(username, initialAvatar) {
     }
   };
 }
-

@@ -256,20 +256,26 @@ const Home = ({ creator }) => {
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs theme-text-muted">
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="relative w-5 h-5 shrink-0">
-                      <img
-                        src={avatarUrl}
-                        alt={speakerName}
-                        className="w-5 h-5 rounded-full object-cover border border-[var(--accent-gold)]"
-                        onError={createAvatarErrorHandler(speakerName, avatarUrl)}
-                      />
-                      <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[9px] font-bold theme-accent">
+                    {avatarUrl ? (
+                      <div className="relative w-5 h-5 shrink-0">
+                        <img
+                          src={avatarUrl}
+                          alt={speakerName}
+                          className="w-5 h-5 rounded-full object-cover border border-[#C9AA71]"
+                          onError={createAvatarErrorHandler(speakerName, avatarUrl)}
+                        />
+                        <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[9px] font-bold theme-accent leading-none">
+                          {(speakerName || '?')[0].toUpperCase()}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-5 h-5 shrink-0 rounded-full border border-[#C9AA71] theme-elevated flex items-center justify-center text-[9px] font-bold theme-accent leading-none">
                         {(speakerName || '?')[0].toUpperCase()}
                       </div>
-                    </div>
+                    )}
                     <span className="font-medium theme-accent truncate">{speakerName}</span>
                     {!post.is_anonymous && post.display_title && (
-                      <span className="hidden sm:inline px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-teal-soft)] theme-teal">
+                      <span className="hidden sm:inline-flex badge-pill badge-title">
                         {post.display_title}
                       </span>
                     )}

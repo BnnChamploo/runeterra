@@ -371,19 +371,25 @@ const CastDrawer = ({ open, onClose, creator, characters, onCharactersChange }) 
                       key={c.id}
                       className="flex items-center gap-3 p-2.5 rounded-lg border theme-elevated"
                     >
-                      <div className="relative w-10 h-10 shrink-0">
-                        <img
-                          src={avatarUrl}
-                          alt={c.name}
-                          className="w-10 h-10 rounded-full object-cover border border-[var(--border-strong)]"
-                          onError={createAvatarErrorHandler(c.name, avatarUrl)}
-                        />
-                        <div
-                          className="hidden absolute inset-0 rounded-full border border-[var(--border-strong)] theme-card items-center justify-center text-xs font-bold theme-accent"
-                        >
+                      {avatarUrl ? (
+                        <div className="relative w-10 h-10 shrink-0">
+                          <img
+                            src={avatarUrl}
+                            alt={c.name}
+                            className="w-10 h-10 rounded-full object-cover border border-[#C9AA71]"
+                            onError={createAvatarErrorHandler(c.name, avatarUrl)}
+                          />
+                          <div
+                            className="hidden absolute inset-0 rounded-full border border-[#C9AA71] theme-card items-center justify-center text-xs font-bold theme-accent leading-none"
+                          >
+                            {(c.name || '?')[0].toUpperCase()}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="w-10 h-10 shrink-0 rounded-full border border-[#C9AA71] theme-elevated flex items-center justify-center text-xs font-bold theme-accent leading-none">
                           {(c.name || '?')[0].toUpperCase()}
                         </div>
-                      </div>
+                      )}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5">
                           <span className="text-sm font-semibold theme-text-primary truncate">

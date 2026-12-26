@@ -91,22 +91,27 @@ const SpeakerSelect = ({
           disabled ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer'
         }`}
       >
-        {selectedOption ? (
-          <div className="relative w-5 h-5 shrink-0">
-            <img
-              src={getAvatarUrl(selectedOption.avatar, selectedOption.name || selectedOption.username)}
-              alt={displayLabel}
-              className="w-5 h-5 rounded-full object-cover border border-[var(--border-strong)]"
-              onError={createAvatarErrorHandler(
-                selectedOption.name || selectedOption.username,
-                getAvatarUrl(selectedOption.avatar, selectedOption.name || selectedOption.username)
-              )}
-            />
-            <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[10px] font-bold theme-accent">
+        {selectedOption ? (() => {
+          const selName = selectedOption.name || selectedOption.username;
+          const selAvatar = getAvatarUrl(selectedOption.avatar, selName);
+          return selAvatar ? (
+            <div className="relative w-5 h-5 shrink-0">
+              <img
+                src={selAvatar}
+                alt={displayLabel}
+                className="w-5 h-5 rounded-full object-cover border border-[#C9AA71]"
+                onError={createAvatarErrorHandler(selName, selAvatar)}
+              />
+              <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[10px] font-bold theme-accent leading-none">
+                {(displayLabel || '?')[0].toUpperCase()}
+              </div>
+            </div>
+          ) : (
+            <div className="w-5 h-5 shrink-0 rounded-full border border-[#C9AA71] theme-elevated flex items-center justify-center text-[10px] font-bold theme-accent leading-none">
               {(displayLabel || '?')[0].toUpperCase()}
             </div>
-          </div>
-        ) : (
+          );
+        })() : (
           <Search className="w-3.5 h-3.5 theme-text-muted shrink-0" />
         )}
         <span className={`flex-1 truncate ${displayLabel ? 'theme-text-primary' : 'theme-text-muted'}`}>
@@ -169,17 +174,23 @@ const SpeakerSelect = ({
                       isSelected ? 'bg-[var(--bg-accent-soft)] theme-accent-strong' : 'theme-dropdown-item'
                     }`}
                   >
-                    <div className="relative w-6 h-6 shrink-0">
-                      <img
-                        src={optAvatar}
-                        alt={optName}
-                        className="w-6 h-6 rounded-full object-cover border border-[var(--border-subtle)]"
-                        onError={createAvatarErrorHandler(optName, optAvatar)}
-                      />
-                      <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[10px] font-bold theme-accent">
+                    {optAvatar ? (
+                      <div className="relative w-6 h-6 shrink-0">
+                        <img
+                          src={optAvatar}
+                          alt={optName}
+                          className="w-6 h-6 rounded-full object-cover border border-[var(--border-subtle)]"
+                          onError={createAvatarErrorHandler(optName, optAvatar)}
+                        />
+                        <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[10px] font-bold theme-accent leading-none">
+                          {(optName || '?')[0].toUpperCase()}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="w-6 h-6 shrink-0 rounded-full border border-[var(--border-subtle)] theme-elevated flex items-center justify-center text-[10px] font-bold theme-accent leading-none">
                         {(optName || '?')[0].toUpperCase()}
                       </div>
-                    </div>
+                    )}
                     <div className="flex-1 min-w-0">
                       <div className="font-medium truncate">
                         {formatSpeakerName(optName, opt.en_name, lang)}
