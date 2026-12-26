@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 
-const ThemeContext = createContext();
+const ThemeContext = createContext(null);
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);
@@ -11,9 +11,9 @@ export const useTheme = () => {
 };
 
 export const ThemeProvider = ({ children }) => {
-  const [theme, setTheme] = useState(() => {
+  const [theme, setThemeState] = useState(() => {
     const saved = localStorage.getItem('theme');
-    return saved || 'dark'; // dark, light-white
+    return saved === 'light-white' || saved === 'light' ? 'light-white' : 'dark';
   });
 
   useEffect(() => {
@@ -22,21 +22,16 @@ export const ThemeProvider = ({ children }) => {
   }, [theme]);
 
   const toggleTheme = () => {
-    if (theme === 'dark') {
-      setTheme('light-white');
-    } else {
-      setTheme('dark');
-    }
+    setThemeState((prev) => (prev === 'dark' ? 'light-white' : 'dark'));
   };
 
-  const setThemeDirect = (newTheme) => {
-    setTheme(newTheme);
+  const setTheme = (nextTheme) => {
+    setThemeState(nextTheme === 'light-white' || nextTheme === 'light' ? 'light-white' : 'dark');
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme: setThemeDirect }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );
 };
-

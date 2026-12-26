@@ -1,37 +1,36 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
+import { useLanguage } from '../contexts/LanguageContext';
+import { BrandCrest } from '../components/BoardIcon';
 
 const Register = ({ onLogin }) => {
+  const { t, lang } = useLanguage();
+  const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-
     if (password !== confirmPassword) {
-      setError('两次输入的密码不一致');
+      setError(lang === 'en' ? 'Passwords do not match' : '两次输入的密码不一致');
       return;
     }
-
-    if (password.length < 6) {
-      setError('密码长度至少6位');
+    if (password.length < 8) {
+      setError(lang === 'en' ? 'Password must be at least 8 characters' : '密码至少需要 8 位');
       return;
     }
-
     setLoading(true);
-
     try {
-      const response = await api.post('/register', { username, password });
-      onLogin(response.data.user, response.data.token);
+      const res = await api.post('/auth/register', { username, password });
+      onLogin(res.data.creator, res.data.token);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.error || '注册失败，请重试');
+      setError(err.response?.data?.error || 'Registration failed');
     } finally {
       setLoading(false);
     }
@@ -39,65 +38,69 @@ const Register = ({ onLogin }) => {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12">
-      <div className="theme-card rounded-lg p-8 border border-runeterra-gold/20">
-        <h2 className="text-3xl font-bold text-runeterra-gold mb-6 text-center">
-          加入班德尔密林
-        </h2>
-        
+      <div className="theme-card rounded-2xl border p-7 sm:p-8 space-y-6">
+        <div className="flex flex-col items-center text-center gap-2">
+          <BrandCrest className="w-10 h-10" />
+          <h1 className="text-2xl font-bold font-display theme-accent">{t('registerTitle')}</h1>
+        </div>
+
         {error && (
-          <div className="mb-4 p-3 bg-red-900/50 border border-red-500 rounded text-red-200">
+          <div className="p-3 rounded-lg text-sm border border-[var(--accent-danger)] bg-[var(--bg-danger-soft)] text-[var(--accent-danger)]">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block theme-label mb-2">用户名</label>
+            <label className="block text-xs font-medium theme-text-secondary mb-1.5">{t('username')}</label>
             <input
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-4 py-2 theme-input rounded-md"
+              className="w-full px-3.5 py-2.5 rounded-lg text-sm theme-input"
               required
+              minLength={2}
+              maxLength={32}
+              autoComplete="username"
             />
-            <p className="mt-1 text-sm theme-text-muted">可以是英雄名字或符文大陆居民的名字</p>
           </div>
-
           <div>
-            <label className="block theme-label mb-2">密码</label>
+            <label className="block text-xs font-medium theme-text-secondary mb-1.5">{t('password')}</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-4 py-2 theme-input rounded-md"
+              className="w-full px-3.5 py-2.5 rounded-lg text-sm theme-input"
               required
+              minLength={8}
+              autoComplete="new-password"
             />
           </div>
-
           <div>
-            <label className="block theme-label mb-2">确认密码</label>
+            <label className="block text-xs font-medium theme-text-secondary mb-1.5">{t('confirmPassword')}</label>
             <input
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full px-4 py-2 theme-input rounded-md"
+              className="w-full px-3.5 py-2.5 rounded-lg text-sm theme-input"
               required
+              minLength={8}
+              autoComplete="new-password"
             />
           </div>
-
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2 bg-runeterra-purple text-white rounded-md hover:bg-purple-600 transition-colors font-medium disabled:opacity-50"
+            className="w-full py-2.5 rounded-lg text-sm font-semibold theme-btn-primary disabled:opacity-50"
           >
-            {loading ? '注册中...' : '注册'}
+            {loading ? '...' : t('signUp')}
           </button>
         </form>
 
-        <p className="mt-6 text-center theme-text-secondary">
-          已有账号？{' '}
-          <Link to="/login" className="text-runeterra-gold hover:underline">
-            立即登录
+        <p className="text-center text-sm theme-text-secondary">
+          {t('hasAccount')}{' '}
+          <Link to="/login" className="theme-accent font-medium hover:underline">
+            {t('signIn')}
           </Link>
         </p>
       </div>
@@ -106,4 +109,3 @@ const Register = ({ onLogin }) => {
 };
 
 export default Register;
-

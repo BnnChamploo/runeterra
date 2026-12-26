@@ -8,18 +8,21 @@ export default {
     extend: {
       colors: {
         runeterra: {
-          gold: '#C9AA71',
-          dark: '#0A1428',
-          blue: '#0BC6E3',
-          purple: '#7B68EE',
-          lightPurple: '#E6E0FF',
-        }
+          gold: '#C8AA6E',
+          goldHover: '#D8BE87',
+          bronze: '#8A6829',
+          dark: '#090E1A',
+          surface: '#111A2E',
+          elevated: '#17233B',
+          teal: '#1F9D9B',
+          parchment: '#F5F2EB',
+        },
       },
       fontFamily: {
-        'runeterra': ['Georgia', 'serif'],
-      }
+        display: ['"Georgia"', '"Songti SC"', '"Noto Serif SC"', 'serif'],
+        sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
+      },
     },
   },
   plugins: [],
-}
-
+};

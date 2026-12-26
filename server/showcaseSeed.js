@@ -1,0 +1,213 @@
+// Two authentic English Runeterra showcase threads seeded for Banana Skywalker
+
+const ENGLISH_SHOWCASE_THREADS = [
+  {
+    title: 'AITA for asking my new Zaunite neighbors not to drink glowing purple vials on our shared balcony?',
+    category: 'plaza_chat_daily',
+    lang: 'en',
+    is_anonymous: 1,
+    speaker_cn: null,
+    custom_time: '26-11-18 22:14',
+    region: 'Piltover',
+    user_title: '',
+    user_identity: '',
+    user_rank: 'Iron',
+    views: 4820,
+    likes: 312,
+    custom_replies_count: 184,
+    is_pinned: 1,
+    sort_order: -10,
+    content:
+      '<p>Just closed on a corner flat in the Upper Promenade. Spent six months saving hex-bonds for the harbor view.</p>' +
+      '<p>Last night the new tenants next door invited three friends over, set up a bubbling brass kettle on the balcony rail, and started passing around vials of glowing magenta syrup. I leaned over politely and asked if they could keep that stuff inside because it was melting the paint off my geranium pots.</p>' +
+      '<p>The tall one smiled, apologized, and offered me a sip. The shorter guy with the cane stayed quiet and just glared at my potted ferns. Then the moment I said "honestly your girlfriend shouldn\'t be drinking that either," they packed the whole kettle and slammed the shutter.</p>' +
+      '<p>My landlord says I should stay quiet and keep the peace. AITA?</p>',
+    replies: [
+      {
+        floor_number: 1,
+        speaker_cn: '蔚',
+        is_anonymous: 0,
+        custom_time: '26-11-18 22:19',
+        region: 'Piltover',
+        user_title: 'Enforcer',
+        user_identity: '',
+        user_rank: 'Piltover\'s Finest',
+        likes: 94,
+        content:
+          '<p>Drop the building number. Asking for a friend who definitely doesn\'t carry giant hydraulic gauntlets.</p>',
+      },
+      {
+        floor_number: 2,
+        speaker_cn: '金克丝',
+        is_anonymous: 0,
+        custom_time: '26-11-18 22:22',
+        region: 'Zaun',
+        user_title: '',
+        user_identity: '',
+        user_rank: 'Loose Cannon',
+        likes: 158,
+        parent_floor_ref: 1,
+        content:
+          '<p>OMG mind your own business, topside!! And @Vi stop trawling housing threads on shift, your cape is showing.</p>',
+      },
+      {
+        floor_number: 3,
+        speaker_cn: '凯特琳',
+        is_anonymous: 0,
+        custom_time: '26-11-18 22:27',
+        region: 'Piltover',
+        user_title: 'Sheriff',
+        user_identity: 'Mod',
+        user_rank: 'Sheriff of Piltover',
+        likes: 121,
+        content:
+          '<p>Reminder to OP: municipal code 14-B prohibits unlicensed chemical venting on shared balconies. Reminder to @Vi: please finish the dock report before arresting anyone tonight.</p>',
+      },
+      {
+        floor_number: 4,
+        speaker_cn: '艾克',
+        is_anonymous: 0,
+        custom_time: '26-11-18 22:31',
+        region: 'Zaun',
+        user_title: '',
+        user_identity: '',
+        user_rank: 'Boy Shattered Time',
+        likes: 87,
+        content:
+          '<p>ESH. They shouldn\'t melt your ferns, sure, but calling someone\'s homemade tonic "glowing garbage" at full volume across the railing is peak Promenade energy. Also if it was actually purple and fizzing, move your plants yesterday.</p>',
+      },
+      {
+        floor_number: 5,
+        speaker_cn: '杰斯',
+        is_anonymous: 0,
+        custom_time: '26-11-18 22:36',
+        region: 'Piltover',
+        user_title: 'Councilman',
+        user_identity: '',
+        user_rank: 'Defender of Tomorrow',
+        likes: 43,
+        content:
+          '<p>I can send a Hextech ventilation prototype over tomorrow morning. Side note: does the guy with the cane have glasses and suspiciously good posture?</p>',
+      },
+      {
+        floor_number: 6,
+        speaker_cn: '维克托',
+        is_anonymous: 0,
+        custom_time: '26-11-18 22:40',
+        region: 'Zaun',
+        user_title: '',
+        user_identity: '',
+        user_rank: 'Machine Herald',
+        likes: 205,
+        parent_floor_ref: 5,
+        content:
+          '<p>@Jayce Go to sleep. Your geraniums are fine, OP. They were merely experiencing a minor evolution.</p>',
+      },
+    ],
+  },
+  {
+    title: '[Freljord Direct] 40 crates of Hearth-Home smoked elnuk sausage — slight frostbite, zero refunds if poros chewed the crate',
+    category: 'life_trade',
+    lang: 'en',
+    is_anonymous: 0,
+    speaker_cn: '泰达米尔',
+    custom_time: '26-11-20 09:05',
+    region: 'Freljord',
+    user_title: '',
+    user_identity: '',
+    user_rank: 'Barbarian King',
+    views: 2940,
+    likes: 176,
+    custom_replies_count: 81,
+    is_pinned: 0,
+    sort_order: -9,
+    content:
+      '<p>Over-smoked the winter batch by forty crates because someone forgot to tell the clan scouts we already finished the feast.</p>' +
+      '<p>Specs: genuine Freljord beechwood smoke, stored naturally inside a snowbank since Tuesday. Shelf life is basically forever as long as it never leaves the tundra.</p>' +
+      '<p>Asking 120 silver stags per crate, pickup south of the Rakelstake ridge. Serious buyers only. No haggling, my sword is right next to the scale.</p>',
+    replies: [
+      {
+        floor_number: 1,
+        speaker_cn: '艾希',
+        is_anonymous: 0,
+        custom_time: '26-11-20 09:11',
+        region: 'Freljord',
+        user_title: 'Warmother',
+        user_identity: '',
+        user_rank: 'Frost Archer',
+        likes: 142,
+        content:
+          '<p>Honey, we checked the cellar. There are only thirty-two crates left because you ate eight during the council meeting.</p>',
+      },
+      {
+        floor_number: 2,
+        speaker_cn: '布隆',
+        is_anonymous: 0,
+        custom_time: '26-11-20 09:16',
+        region: 'Freljord',
+        user_title: '',
+        user_identity: '',
+        user_rank: 'Heart of the Freljord',
+        likes: 189,
+        content:
+          '<p>The poros send their compliments! They only chewed the corners. I will bring two sleds and extra goat milk to trade.</p>',
+      },
+      {
+        floor_number: 3,
+        speaker_cn: '奥恩',
+        is_anonymous: 0,
+        custom_time: '26-11-20 09:24',
+        region: 'Freljord',
+        user_title: '',
+        user_identity: '',
+        user_rank: 'Fire Below the Mountain',
+        likes: 116,
+        content:
+          '<p>Do not call it "Hearth-Home smoked" unless I built the smokehouse. Also, leave one crate by the north anvil. No talking.</p>',
+      },
+      {
+        floor_number: 4,
+        speaker_cn: '古拉加斯',
+        is_anonymous: 0,
+        custom_time: '26-11-20 09:33',
+        region: 'Freljord',
+        user_title: '',
+        user_identity: '',
+        user_rank: 'Rabble Rouser',
+        likes: 64,
+        parent_floor_ref: 1,
+        content:
+          '<p>Thirty-two still sounds like a great weekend. Any discount if I pay in True Ice ale? @Tryndamere</p>',
+      },
+      {
+        floor_number: 5,
+        speaker_cn: '提莫',
+        is_anonymous: 0,
+        custom_time: '26-11-20 09:42',
+        region: 'Bandle City',
+        user_title: '',
+        user_identity: '',
+        user_rank: 'Swift Scout',
+        likes: 53,
+        content:
+          '<p>Can you ship one crate through the Bandle portal? Asking for a canteen supplier who pays in shiny acorns.</p>',
+      },
+      {
+        floor_number: 6,
+        speaker_cn: '璐璐',
+        is_anonymous: 0,
+        custom_time: '26-11-20 09:48',
+        region: 'Bandle City',
+        user_title: 'Canteen Boss',
+        user_identity: '',
+        user_rank: 'Fae Sorceress',
+        likes: 78,
+        parent_floor_ref: 5,
+        content:
+          '<p>@Teemo Only if it tastes like purple! I already cleared a shelf next to the glowy cupcakes.</p>',
+      },
+    ],
+  },
+];
+
+module.exports = { ENGLISH_SHOWCASE_THREADS };

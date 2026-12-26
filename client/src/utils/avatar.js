@@ -231,9 +231,37 @@ function getDefaultAvatarUrls(username) {
  */
 import { getUploadUrl, getApiBaseUrl } from './config';
 
+export { HEROES_MAP };
+
+export function getBuiltinChampionList() {
+  const seen = new Set();
+  const list = [];
+  for (const [k, v] of Object.entries(HEROES_MAP)) {
+    if (k !== v && !seen.has(v)) {
+      seen.add(v);
+      list.push({
+        id: `hero_${v}`,
+        is_builtin: true,
+        name: k,
+        username: k,
+        en_name: v,
+        avatar: '',
+        rank: '坚韧黑铁',
+        title: '',
+        identity: '英雄',
+        region: '',
+      });
+    }
+  }
+  return list.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+}
+
 export function getAvatarUrl(avatar, username) {
   // 如果数据库中有头像且不是默认头像，使用数据库中的头像（从后端获取）
   if (avatar && avatar !== 'avatars/default-avatar.png' && avatar !== '') {
+    if (avatar.startsWith('data:') || avatar.startsWith('blob:')) {
+      return avatar;
+    }
     return getUploadUrl(avatar);
   }
   

@@ -1,8 +1,8 @@
 const express = require('express');
 const cors = require('cors');
 const bodyParser = require('body-parser');
-const sqlite3 = require('sqlite3').verbose();
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const { promisify } = require('util');
 const jwt = require('jsonwebtoken');
 const multer = require('multer');
@@ -10,300 +10,182 @@ const path = require('path');
 const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 const heroes = require('./heroes');
+const { openDatabase } = require('./sqliteCompat');
+const { RANK_NAMES, CATEGORIES, REGIONS_DATA, REGIONS } = require('./meta');
+const { ENGLISH_SHOWCASE_THREADS } = require('./showcaseSeed');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 const JWT_SECRET = process.env.JWT_SECRET || 'runeterra-secret-key-change-in-production';
+const ADMIN_USERNAME = 'Banana Skywalker';
 
-// 将 bcryptjs 的异步方法转换为 Promise
 const bcryptHash = promisify(bcrypt.hash);
 const bcryptCompare = promisify(bcrypt.compare);
 
-// 配置路径（Fly.io 使用持久化存储，本地使用当前目录）
 const dataDir = process.env.FLY_VOLUME_PATH || './data';
-const uploadsBasePath = process.env.FLY_VOLUME_PATH 
+const uploadsBasePath = process.env.FLY_VOLUME_PATH
   ? `${process.env.FLY_VOLUME_PATH}/uploads`
-  : 'uploads';
+  : path.join(__dirname, 'uploads');
 
-// 确保数据目录存在
-if (!fs.existsSync(dataDir)) {
-  fs.mkdirSync(dataDir, { recursive: true });
+for (const dir of [dataDir, uploadsBasePath, path.join(uploadsBasePath, 'avatars'), path.join(uploadsBasePath, 'posts')]) {
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
+  }
 }
 
-// 中间件
-// CORS 配置：开发环境允许所有来源，生产环境只允许配置的域名
+const allowedFrontendOrigins = [
+  process.env.FRONTEND_URL,
+  process.env.GITHUB_PAGES_URL,
+  'https://BnnChamploo.github.io',
+  'https://bnnchamploo.github.io',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+].filter(Boolean);
+
+function isOriginAllowed(origin) {
+  if (!origin) return true;
+  try {
+    const originHost = origin.replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
+    return allowedFrontendOrigins.some((allowed) => {
+      const allowedHost = allowed.replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
+      return originHost === allowedHost || originHost.endsWith('.' + allowedHost);
+    });
+  } catch {
+    return false;
+  }
+}
+
+function isRedirectUrlAllowed(urlStr) {
+  if (!urlStr) return false;
+  try {
+    const parsed = new URL(urlStr);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+    return isOriginAllowed(parsed.origin);
+  } catch {
+    return false;
+  }
+}
+
 if (process.env.NODE_ENV === 'production') {
-  const allowedOrigins = [
-    process.env.FRONTEND_URL,
-    process.env.GITHUB_PAGES_URL,
-    'https://BnnChamploo.github.io',
-    'https://bnnchamploo.github.io'  // 小写版本
-  ].filter(Boolean);
-  
-  app.use(cors({
-    origin: function (origin, callback) {
-      // 允许没有 origin 的请求（某些情况下可能没有 origin）
-      if (!origin) return callback(null, true);
-      
-      // 检查是否是允许的域名（忽略路径部分）
-      const originHost = origin.replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
-      const isAllowed = allowedOrigins.some(allowed => {
-        if (!allowed) return false;
-        const allowedHost = allowed.replace(/^https?:\/\//, '').split('/')[0].toLowerCase();
-        return originHost === allowedHost || originHost.endsWith('.' + allowedHost);
-      });
-      
-      if (isAllowed) {
-        callback(null, true);
-      } else {
-        console.log('CORS blocked:', origin, 'Allowed:', allowedOrigins);
-        callback(new Error('Not allowed by CORS'));
-      }
-    },
-    credentials: true
-  }));
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (isOriginAllowed(origin)) return callback(null, true);
+        console.log('CORS blocked:', origin);
+        return callback(new Error('Not allowed by CORS'));
+      },
+      credentials: true,
+    })
+  );
 } else {
-  // 开发环境允许所有来源
   app.use(cors());
 }
+
 app.use(bodyParser.json({ limit: '50mb' }));
 app.use(bodyParser.urlencoded({ extended: true, limit: '50mb' }));
-app.use('/uploads', express.static(uploadsBasePath));
 
-// 确保上传目录存在
-if (!fs.existsSync(uploadsBasePath)) {
-  fs.mkdirSync(uploadsBasePath, { recursive: true });
-}
-if (!fs.existsSync(`${uploadsBasePath}/avatars`)) {
-  fs.mkdirSync(`${uploadsBasePath}/avatars`, { recursive: true });
-}
-if (!fs.existsSync(`${uploadsBasePath}/posts`)) {
-  fs.mkdirSync(`${uploadsBasePath}/posts`, { recursive: true });
-}
-
-// 配置文件上传 - 头像
-const avatarStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, `${uploadsBasePath}/avatars/`);
+// Static uploads with CORS headers so images do not taint PNG export canvas
+app.use(
+  '/uploads',
+  (req, res, next) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
   },
-  filename: (req, file, cb) => {
-    const uniqueName = `${uuidv4()}${path.extname(file.originalname)}`;
-    cb(null, uniqueName);
-  }
-});
+  express.static(uploadsBasePath)
+);
 
-// 配置文件上传 - 帖子/回复图片
-const postImageStorage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, `${uploadsBasePath}/posts/`);
-  },
-  filename: (req, file, cb) => {
-    const uniqueName = `${uuidv4()}${path.extname(file.originalname)}`;
-    cb(null, uniqueName);
-  }
-});
-
+// File upload config
 const imageFilter = (req, file, cb) => {
   const allowedTypes = /jpeg|jpg|png|gif|webp/;
   const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
   const mimetype = allowedTypes.test(file.mimetype);
-  if (extname && mimetype) {
-    cb(null, true);
-  } else {
-    cb(new Error('只支持图片格式：jpeg, jpg, png, gif, webp'));
-  }
+  if (extname && mimetype) return cb(null, true);
+  return cb(new Error('Unsupported image format (jpeg, jpg, png, gif, webp only)'));
 };
 
 const uploadAvatar = multer({
-  storage: avatarStorage,
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, path.join(uploadsBasePath, 'avatars')),
+    filename: (req, file, cb) => cb(null, `${uuidv4()}${path.extname(file.originalname)}`),
+  }),
   limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: imageFilter
+  fileFilter: imageFilter,
 });
 
 const uploadPostImages = multer({
-  storage: postImageStorage,
-  limits: { fileSize: 50 * 1024 * 1024 }, // 增加到50MB
-  fileFilter: imageFilter
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, path.join(uploadsBasePath, 'posts')),
+    filename: (req, file, cb) => cb(null, `${uuidv4()}${path.extname(file.originalname)}`),
+  }),
+  limits: { fileSize: 50 * 1024 * 1024 },
+  fileFilter: imageFilter,
 });
 
-// LOL段位映射
-const RANK_NAMES = {
-  1: '坚韧黑铁',
-  2: '英勇黄铜',
-  3: '不屈白银',
-  4: '荣耀黄金',
-  5: '华贵铂金',
-  6: '流光翡翠',
-  7: '璀璨钻石',
-  8: '超凡大师',
-  9: '傲世宗师',
-  10: '最强王者'
-};
+// Hero lookup map for bilingual enrichment
+const heroByCn = new Map(heroes.map((h) => [h.cnName, h]));
 
-// 板块分类（支持主板块和子板块）
-const CATEGORIES = {
-  'plaza': { 
-    name: '瓦罗兰广场', 
-    desc: '聊天/灌水/日常讨论', 
-    icon: '🏛️',
-    parent: null,
-    subcategories: ['plaza_chat_daily', 'plaza_summoner_academic', 'plaza_news', 'plaza_activity']
-  },
-  'plaza_chat_daily': { 
-    name: '聊天灌水', 
-    desc: '日常聊天和讨论', 
-    icon: '💧',
-    parent: 'plaza'
-  },
-  'plaza_summoner_academic': { 
-    name: '学徒交流', 
-    desc: '真正的大师，永远怀着一颗学徒的心～', 
-    icon: '📚',
-    parent: 'plaza'
-  },
-  'plaza_news': { 
-    name: '出大事了·公告板', 
-    desc: '出大事了·公告板', 
-    icon: '🪧',
-    parent: 'plaza'
-  },
-  'plaza_activity': { 
-    name: '活动', 
-    desc: '活动专区', 
-    icon: '🎡',
-    parent: 'plaza'
-  },
-  'gossip': { 
-    name: '八卦娱乐', 
-    desc: '娱乐八卦专区', 
-    icon: '🔥',
-    parent: null,
-    subcategories: ['gossip_fan', 'gossip_star', 'gossip_chat', 'gossip_bomb', 'gossip_melon']
-  },
-  'gossip_fan': { 
-    name: '约德尔大饭堂', 
-    desc: '璐璐大王命令你立刻做饭！', 
-    icon: '💊',
-    parent: 'gossip'
-  },
-  'gossip_star': { 
-    name: '偶像明星', 
-    desc: '大个子怪物们在这里', 
-    icon: '🫧',
-    parent: 'gossip'
-  },
-  'gossip_bomb': { 
-    name: '爆破雷区', 
-    desc: '即使是死亡，也会因为点炮拉踩而颤抖不已！', 
-    icon: '💣',
-    parent: 'gossip'
-  },
-  'gossip_melon': { 
-    name: '吃瓜码头', 
-    desc: '都是提莫打听来的', 
-    icon: '🍉',
-    parent: 'gossip'
-  },
-  'gossip_chat': { 
-    name: '818', 
-    desc: '闲聊八卦', 
-    icon: '🔍',
-    parent: 'gossip'
-  },
-  'emotion': { 
-    name: '情感专区', 
-    desc: '情感交流', 
-    icon: '🌙',
-    parent: null,
-    subcategories: ['emotion_tree', 'emotion_love', 'emotion_consult', 'emotion_match']
-  },
-  'emotion_tree': { 
-    name: '蘑菇树洞', 
-    desc: '匿名倾诉', 
-    icon: '🍄',
-    parent: 'emotion'
-  },
-  'emotion_love': { 
-    name: '恋爱分享', 
-    desc: '恋爱话题', 
-    icon: '🐾',
-    parent: 'emotion'
-  },
-  'emotion_consult': { 
-    name: '情感咨询', 
-    desc: '情感建议', 
-    icon: '🦄',
-    parent: 'emotion'
-  },
-  'emotion_match': { 
-    name: '相亲角', 
-    desc: '寻找缘分', 
-    icon: '💞',
-    parent: 'emotion'
-  },
-  'life': { 
-    name: '生活市集', 
-    desc: '功能性板块', 
-    icon: '🗺️',
-    parent: null,
-    subcategories: ['life_trade', 'life_team', 'life_rental', 'life_help']
-  },
-  'life_trade': { 
-    name: '二手交易', 
-    desc: '二手交易', 
-    icon: '💸',
-    parent: 'life'
-  },
-  'life_team': { 
-    name: '招募队友', 
-    desc: '招募队友', 
-    icon: '🍻',
-    parent: 'life'
-  },
-  'life_rental': { 
-    name: '租赁', 
-    desc: '租赁信息', 
-    icon: '🏘️',
-    parent: 'life'
-  },
-  'life_help': { 
-    name: '求助', 
-    desc: '求助信息', 
-    icon: '❓',
-    parent: 'life'
-  }
-};
-
-// 瓦罗兰地区列表
-const REGIONS = [
-  '以绪塔尔', '德玛西亚', '诺克萨斯', '艾欧尼亚',
-  '皮尔特沃夫', '祖安', '弗雷尔卓德', '班德尔城',
-  '暗影岛', '巨神峰', '恕瑞玛', '比尔吉沃特', '虚空'
-];
-
-// 初始化数据库
-// Fly.io 使用持久化存储，数据库路径在 /app/data/runeterra.db
-const dbPath = process.env.FLY_VOLUME_PATH 
+// Database init (supports both native sqlite3 and Node built-in node:sqlite)
+const dbPath = process.env.FLY_VOLUME_PATH
   ? `${process.env.FLY_VOLUME_PATH}/runeterra.db`
-  : 'runeterra.db';
-console.log(`数据库路径: ${dbPath}`);
-const db = new sqlite3.Database(dbPath);
+  : path.join(__dirname, 'runeterra.db');
 
-db.serialize(() => {
-  // 用户表 - 添加头衔、身份、段位/外号（段位用于召唤师，外号用于英雄）
-  db.run(`CREATE TABLE IF NOT EXISTS users (
+console.log(`Database path: ${dbPath}`);
+const db = openDatabase(dbPath);
+
+// Promise helpers
+const dbRun = (sql, params = []) =>
+  new Promise((resolve, reject) => {
+    db.run(sql, params, function (err) {
+      if (err) reject(err);
+      else resolve({ lastID: this?.lastID || 0, changes: this?.changes || 0 });
+    });
+  });
+
+const dbGet = (sql, params = []) =>
+  new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => {
+      if (err) reject(err);
+      else resolve(row || null);
+    });
+  });
+
+const dbAll = (sql, params = []) =>
+  new Promise((resolve, reject) => {
+    db.all(sql, params, (err, rows) => {
+      if (err) reject(err);
+      else resolve(rows || []);
+    });
+  });
+
+async function getTableColumns(tableName) {
+  const rows = await dbAll(`PRAGMA table_info("${tableName}")`);
+  return new Set(rows.map((r) => r.name));
+}
+
+async function ensureColumn(tableName, colName, definition) {
+  const cols = await getTableColumns(tableName);
+  if (!cols.has(colName)) {
+    await dbRun(`ALTER TABLE "${tableName}" ADD COLUMN ${colName} ${definition}`);
+  }
+}
+
+async function initAndMigrateDatabase() {
+  // 1. Legacy tables kept intact for full foreign-key compatibility
+  await dbRun(`CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE NOT NULL,
     password TEXT NOT NULL,
     avatar TEXT DEFAULT 'avatars/default-avatar.png',
-    rank TEXT DEFAULT '坚韧黑铁', -- 段位（召唤师）或外号（英雄）
+    rank TEXT DEFAULT '坚韧黑铁',
     title TEXT DEFAULT '',
     identity TEXT DEFAULT '',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
 
-  // 帖子表 - 添加图片、匿名、自定义时间、地区、头衔、身份、排序、段位
-  db.run(`CREATE TABLE IF NOT EXISTS posts (
+  await dbRun(`CREATE TABLE IF NOT EXISTS posts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER,
     title TEXT NOT NULL,
@@ -319,13 +201,13 @@ db.serialize(() => {
     views INTEGER DEFAULT 0,
     likes INTEGER DEFAULT 0,
     sort_order INTEGER DEFAULT 0,
+    is_pinned INTEGER DEFAULT 0,
+    custom_replies_count INTEGER,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
 
-  // 回复表 - 添加图片、匿名、自定义时间、地区、头衔、身份、排序、段位、楼层数、父回复ID
-  db.run(`CREATE TABLE IF NOT EXISTS replies (
+  await dbRun(`CREATE TABLE IF NOT EXISTS replies (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL,
     user_id INTEGER,
@@ -341,831 +223,1622 @@ db.serialize(() => {
     parent_reply_id INTEGER DEFAULT NULL,
     likes INTEGER DEFAULT 0,
     sort_order INTEGER DEFAULT 0,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (post_id) REFERENCES posts(id),
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (parent_reply_id) REFERENCES replies(id)
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   )`);
 
-  // 点赞表
-  db.run(`CREATE TABLE IF NOT EXISTS likes (
+  await dbRun(`CREATE TABLE IF NOT EXISTS likes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     post_id INTEGER NOT NULL,
     user_id INTEGER NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(post_id, user_id),
-    FOREIGN KEY (post_id) REFERENCES posts(id),
-    FOREIGN KEY (user_id) REFERENCES users(id)
+    UNIQUE(post_id, user_id)
   )`);
 
-  // 迁移现有数据（如果有）- 使用try-catch处理已存在的列
-  const addColumnIfNotExists = (table, column, definition) => {
-    db.run(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`, (err) => {
-      // 忽略"duplicate column"错误
-      if (err && !err.message.includes('duplicate column')) {
-        console.error(`添加列 ${table}.${column} 失败:`, err.message);
+  // 2. New creator & OAuth tables (human authors, zero emails/passwords for OAuth)
+  await dbRun(`CREATE TABLE IF NOT EXISTS creators (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE NOT NULL,
+    display_name TEXT NOT NULL,
+    password_hash TEXT,
+    avatar TEXT DEFAULT '',
+    is_admin INTEGER DEFAULT 0,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+
+  await dbRun(`CREATE TABLE IF NOT EXISTS creator_oauth_accounts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    creator_id INTEGER NOT NULL,
+    provider TEXT NOT NULL,
+    provider_user_id TEXT NOT NULL,
+    provider_username TEXT DEFAULT '',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(provider, provider_user_id),
+    FOREIGN KEY (creator_id) REFERENCES creators(id)
+  )`);
+
+  // 3. New characters table (decoupled speakers, NO global UNIQUE(name) so creators stay isolated)
+  await dbRun(`CREATE TABLE IF NOT EXISTS characters (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    creator_id INTEGER DEFAULT NULL,
+    is_builtin INTEGER DEFAULT 0,
+    name TEXT NOT NULL,
+    en_name TEXT DEFAULT '',
+    avatar TEXT DEFAULT '',
+    rank TEXT DEFAULT '坚韧黑铁',
+    title TEXT DEFAULT '',
+    identity TEXT DEFAULT '',
+    region TEXT DEFAULT '',
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  )`);
+
+  // 4. Idempotent column additions on existing tables
+  await ensureColumn('users', 'rank', "TEXT DEFAULT '坚韧黑铁'");
+  await ensureColumn('users', 'title', "TEXT DEFAULT ''");
+  await ensureColumn('users', 'identity', "TEXT DEFAULT ''");
+  await ensureColumn('users', 'creator_id', 'INTEGER DEFAULT NULL');
+  await ensureColumn('users', 'is_builtin', 'INTEGER DEFAULT 0');
+
+  await ensureColumn('posts', 'images', "TEXT DEFAULT '[]'");
+  await ensureColumn('posts', 'is_anonymous', 'INTEGER DEFAULT 0');
+  await ensureColumn('posts', 'custom_time', 'TEXT');
+  await ensureColumn('posts', 'region', "TEXT DEFAULT ''");
+  await ensureColumn('posts', 'user_title', "TEXT DEFAULT ''");
+  await ensureColumn('posts', 'user_identity', "TEXT DEFAULT ''");
+  await ensureColumn('posts', 'user_rank', "TEXT DEFAULT ''");
+  await ensureColumn('posts', 'is_pinned', 'INTEGER DEFAULT 0');
+  await ensureColumn('posts', 'sort_order', 'INTEGER DEFAULT 0');
+  await ensureColumn('posts', 'custom_replies_count', 'INTEGER');
+  await ensureColumn('posts', 'creator_id', 'INTEGER DEFAULT NULL');
+  await ensureColumn('posts', 'is_showcase', 'INTEGER DEFAULT 0');
+  await ensureColumn('posts', 'lang', "TEXT DEFAULT 'zh'");
+
+  await ensureColumn('replies', 'images', "TEXT DEFAULT '[]'");
+  await ensureColumn('replies', 'is_anonymous', 'INTEGER DEFAULT 0');
+  await ensureColumn('replies', 'custom_time', 'TEXT');
+  await ensureColumn('replies', 'region', "TEXT DEFAULT ''");
+  await ensureColumn('replies', 'user_title', "TEXT DEFAULT ''");
+  await ensureColumn('replies', 'user_identity', "TEXT DEFAULT ''");
+  await ensureColumn('replies', 'user_rank', "TEXT DEFAULT ''");
+  await ensureColumn('replies', 'floor_number', 'INTEGER DEFAULT NULL');
+  await ensureColumn('replies', 'parent_reply_id', 'INTEGER DEFAULT NULL');
+  await ensureColumn('replies', 'likes', 'INTEGER DEFAULT 0');
+  await ensureColumn('replies', 'sort_order', 'INTEGER DEFAULT 0');
+
+  // 5. Ensure primary admin creator Banana Skywalker exists
+  let banana = await dbGet('SELECT * FROM creators WHERE username = ?', [ADMIN_USERNAME]);
+  if (!banana) {
+    const initPwd = process.env.ADMIN_INIT_PASSWORD || crypto.randomBytes(18).toString('base64url');
+    if (!process.env.ADMIN_INIT_PASSWORD) {
+      console.log('[migration] ADMIN_INIT_PASSWORD not set; generated one-time local admin password:', initPwd);
+    }
+    const hash = await bcryptHash(initPwd, 12);
+    const res = await dbRun(
+      'INSERT INTO creators (username, display_name, password_hash, avatar, is_admin) VALUES (?, ?, ?, ?, 1)',
+      [ADMIN_USERNAME, ADMIN_USERNAME, hash, '']
+    );
+    banana = await dbGet('SELECT * FROM creators WHERE id = ?', [res.lastID]);
+    console.log(`[migration] Created primary creator account: ${ADMIN_USERNAME} (id=${banana.id})`);
+  }
+
+  // 6. Migrate legacy users -> characters preserving exact IDs (wrapped in transaction for speed & atomicity)
+  await dbRun('BEGIN TRANSACTION');
+  try {
+    const legacyUsers = await dbAll('SELECT * FROM users');
+    if (legacyUsers.length > 0) {
+      for (const u of legacyUsers) {
+        const hero = heroByCn.get(u.username);
+        const isBuiltin = hero || u.identity === '英雄' ? 1 : 0;
+        const enName = hero ? hero.name : '';
+        const creatorId = isBuiltin ? null : u.creator_id || banana.id;
+        const avatarVal = u.avatar && u.avatar !== 'avatars/default-avatar.png' ? u.avatar : '';
+        const titleVal = isBuiltin ? '' : u.title || '';
+
+        await dbRun(
+          `INSERT OR IGNORE INTO characters (id, creator_id, is_builtin, name, en_name, avatar, rank, title, identity, region)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '')`,
+          [u.id, creatorId, isBuiltin, u.username, enName, avatarVal, u.rank || '坚韧黑铁', titleVal, isBuiltin ? '英雄' : u.identity || '']
+        );
+        if (isBuiltin) {
+          await dbRun('UPDATE users SET is_builtin = 1, creator_id = NULL WHERE id = ? AND is_builtin = 0', [u.id]);
+        } else if (!u.creator_id) {
+          await dbRun('UPDATE users SET creator_id = ? WHERE id = ? AND creator_id IS NULL', [banana.id, u.id]);
+        }
       }
-    });
+    }
+
+    // 7. Ensure all 168 built-in heroes exist in characters (fresh DB support)
+    for (const hero of heroes) {
+      const existing = await dbGet('SELECT id, en_name FROM characters WHERE is_builtin = 1 AND name = ?', [hero.cnName]);
+      if (!existing) {
+        await dbRun(
+          `INSERT INTO characters (creator_id, is_builtin, name, en_name, avatar, rank, title, identity, region)
+           VALUES (NULL, 1, ?, ?, '', ?, '', '英雄', '')`,
+          [hero.cnName, hero.name, hero.nickname]
+        );
+      } else if (!existing.en_name) {
+        await dbRun('UPDATE characters SET en_name = ? WHERE id = ?', [hero.name, existing.id]);
+      }
+    }
+    await dbRun('COMMIT');
+  } catch (txErr) {
+    await dbRun('ROLLBACK');
+    throw txErr;
+  }
+
+  // 8. Ensure sequence in sqlite_sequence doesn't lag behind migrated character IDs
+  const maxCharRow = await dbGet('SELECT COALESCE(MAX(id), 0) as m FROM characters');
+  if (maxCharRow?.m > 0) {
+    const seqRow = await dbGet("SELECT seq FROM sqlite_sequence WHERE name = 'characters'");
+    if (seqRow && seqRow.seq < maxCharRow.m) {
+      await dbRun("UPDATE sqlite_sequence SET seq = ? WHERE name = 'characters'", [maxCharRow.m]);
+    }
+  }
+
+  // 9. Assign legacy posts (creator_id IS NULL) to Banana Skywalker as Chinese Showcase
+  const migratedPosts = await dbRun(
+    "UPDATE posts SET creator_id = ?, is_showcase = 1, lang = COALESCE(NULLIF(lang, ''), 'zh') WHERE creator_id IS NULL",
+    [banana.id]
+  );
+  if (migratedPosts.changes > 0) {
+    console.log(`[migration] Assigned ${migratedPosts.changes} legacy posts to ${ADMIN_USERNAME} as Showcase`);
+  }
+
+  // 10. Pre-seed 2 authentic English Runeterra Showcase threads if none exist
+  const enCountRow = await dbGet("SELECT COUNT(*) as c FROM posts WHERE lang = 'en'");
+  if (!enCountRow || enCountRow.c === 0) {
+    for (const thread of ENGLISH_SHOWCASE_THREADS) {
+      let opUserId = 0;
+      if (!thread.is_anonymous && thread.speaker_cn) {
+        const ch = await dbGet('SELECT id FROM characters WHERE is_builtin = 1 AND name = ?', [thread.speaker_cn]);
+        if (ch) opUserId = ch.id;
+      }
+
+      const postRes = await dbRun(
+        `INSERT INTO posts (
+          creator_id, user_id, title, content, category, images, is_anonymous,
+          custom_time, region, user_title, user_identity, user_rank,
+          views, likes, sort_order, is_pinned, custom_replies_count, is_showcase, lang
+        ) VALUES (?, ?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'en')`,
+        [
+          banana.id,
+          opUserId,
+          thread.title,
+          thread.content,
+          thread.category,
+          thread.is_anonymous ? 1 : 0,
+          thread.custom_time,
+          thread.region,
+          thread.user_title || '',
+          thread.user_identity || '',
+          thread.user_rank || '',
+          thread.views || 0,
+          thread.likes || 0,
+          thread.sort_order || 0,
+          thread.is_pinned ? 1 : 0,
+          thread.custom_replies_count ?? null,
+        ]
+      );
+
+      const floorToReplyId = new Map();
+      for (const r of thread.replies) {
+        let speakerId = 0;
+        if (!r.is_anonymous && r.speaker_cn) {
+          const ch = await dbGet('SELECT id FROM characters WHERE is_builtin = 1 AND name = ?', [r.speaker_cn]);
+          if (ch) speakerId = ch.id;
+        }
+        const parentId = r.parent_floor_ref ? floorToReplyId.get(r.parent_floor_ref) || null : null;
+        const replyRes = await dbRun(
+          `INSERT INTO replies (
+            post_id, user_id, content, images, is_anonymous, custom_time, region,
+            user_title, user_identity, user_rank, floor_number, parent_reply_id, likes, sort_order
+          ) VALUES (?, ?, ?, '[]', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            postRes.lastID,
+            speakerId,
+            r.content,
+            r.is_anonymous ? 1 : 0,
+            r.custom_time,
+            r.region,
+            r.user_title || '',
+            r.user_identity || '',
+            r.user_rank || '',
+            r.floor_number,
+            parentId,
+            r.likes || 0,
+            r.floor_number - 1,
+          ]
+        );
+        floorToReplyId.set(r.floor_number, replyRes.lastID);
+      }
+    }
+    console.log('[seed] Seeded 2 English Runeterra showcase threads');
+  }
+
+  console.log('[db] Database initialization and migration complete');
+}
+
+// ==========================================
+// Rate Limiting (in-memory sliding window)
+// ==========================================
+const authRateMap = new Map();
+const RATE_WINDOW_MS = 15 * 60 * 1000;
+const RATE_MAX_ATTEMPTS = 15;
+
+function authRateLimiter(req, res, next) {
+  const ip = req.headers['fly-client-ip'] || req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || 'unknown';
+  const now = Date.now();
+  const timestamps = (authRateMap.get(ip) || []).filter((ts) => now - ts < RATE_WINDOW_MS);
+  if (timestamps.length >= RATE_MAX_ATTEMPTS) {
+    return res.status(429).json({ error: 'Too many authentication attempts. Please wait a few minutes.' });
+  }
+  timestamps.push(now);
+  authRateMap.set(ip, timestamps);
+  return next();
+}
+
+// ==========================================
+// JWT Creator Auth Middleware
+// ==========================================
+function signCreatorToken(creator) {
+  return jwt.sign(
+    {
+      type: 'creator',
+      creatorId: creator.id,
+      username: creator.username,
+      isAdmin: Boolean(creator.is_admin),
+    },
+    JWT_SECRET,
+    { expiresIn: '7d' }
+  );
+}
+
+function sanitizeCreator(row, oauthProviders = []) {
+  return {
+    id: row.id,
+    username: row.username,
+    display_name: row.display_name || row.username,
+    avatar: row.avatar || '',
+    is_admin: Boolean(row.is_admin),
+    has_password: Boolean(row.password_hash),
+    oauth_providers: oauthProviders,
+    created_at: row.created_at,
   };
+}
 
-  addColumnIfNotExists('users', 'rank', 'TEXT DEFAULT \'坚韧黑铁\'');
-  addColumnIfNotExists('users', 'title', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('users', 'identity', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('posts', 'images', 'TEXT DEFAULT \'[]\'');
-  addColumnIfNotExists('posts', 'is_anonymous', 'INTEGER DEFAULT 0');
-  addColumnIfNotExists('posts', 'custom_time', 'TEXT');
-  addColumnIfNotExists('posts', 'region', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('posts', 'user_title', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('posts', 'user_identity', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('posts', 'user_rank', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('posts', 'is_pinned', 'INTEGER DEFAULT 0');
-  addColumnIfNotExists('posts', 'sort_order', 'INTEGER DEFAULT 0');
-  addColumnIfNotExists('posts', 'custom_replies_count', 'INTEGER');
-  addColumnIfNotExists('replies', 'images', 'TEXT DEFAULT \'[]\'');
-  addColumnIfNotExists('replies', 'is_anonymous', 'INTEGER DEFAULT 0');
-  addColumnIfNotExists('replies', 'custom_time', 'TEXT');
-  addColumnIfNotExists('replies', 'region', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('replies', 'user_title', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('replies', 'user_identity', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('replies', 'user_rank', 'TEXT DEFAULT \'\'');
-  addColumnIfNotExists('replies', 'floor_number', 'INTEGER DEFAULT NULL');
-  addColumnIfNotExists('replies', 'parent_reply_id', 'INTEGER DEFAULT NULL');
-  addColumnIfNotExists('replies', 'likes', 'INTEGER DEFAULT 0');
-  addColumnIfNotExists('replies', 'sort_order', 'INTEGER DEFAULT 0');
+async function getOAuthProvidersForCreator(creatorId) {
+  const rows = await dbAll('SELECT provider, provider_username, created_at FROM creator_oauth_accounts WHERE creator_id = ?', [creatorId]);
+  return rows;
+}
 
-  // 导入英雄联盟所有英雄数据
-  db.get('SELECT COUNT(*) as count FROM users WHERE identity = ?', ['英雄'], (err, result) => {
-    if (err) {
-      console.error('检查英雄数据失败:', err);
-      return;
+const authenticateCreator = async (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token) return res.status(401).json({ error: 'Authentication required' });
+
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    if (payload.type !== 'creator' || !payload.creatorId) {
+      return res.status(401).json({ error: 'Session expired. Please sign in again.' });
     }
-    
-    if (result.count === 0) {
-      console.log('开始导入英雄数据...');
-      bcryptHash('1234567', 10).then(defaultPassword => {
-        let inserted = 0;
-        let completed = 0;
-        
-        heroes.forEach((hero) => {
-          db.run(
-            'INSERT OR IGNORE INTO users (username, password, rank, title, identity) VALUES (?, ?, ?, ?, ?)',
-            [hero.cnName, defaultPassword, hero.nickname, '', '英雄'],
-            function(err) {
-              completed++;
-              if (err) {
-                console.error(`导入英雄 ${hero.cnName} 失败:`, err);
-              } else if (this.changes > 0) {
-                inserted++;
-              }
-              
-              if (completed === heroes.length) {
-                console.log(`英雄数据导入完成，共导入 ${inserted} 个英雄`);
-                // 确保所有英雄的头衔为空
-                db.run("UPDATE users SET title = '' WHERE identity = '英雄'", (err) => {
-                  if (err) {
-                    console.error('更新英雄头衔失败:', err);
-                  } else {
-                    console.log('已确保所有英雄头衔为空');
-                  }
-                });
-              }
-            }
-          );
-        });
-      }).catch(err => {
-        console.error('生成默认密码失败:', err);
-      });
-    } else {
-      console.log('英雄数据已存在，跳过导入');
+    const creator = await dbGet('SELECT * FROM creators WHERE id = ?', [payload.creatorId]);
+    if (!creator) return res.status(401).json({ error: 'Creator account not found' });
+    req.creator = creator;
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Invalid or expired token' });
+  }
+};
+
+const optionalCreator = async (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  if (!token) return next();
+
+  try {
+    const payload = jwt.verify(token, JWT_SECRET);
+    if (payload.type === 'creator' && payload.creatorId) {
+      const creator = await dbGet('SELECT * FROM creators WHERE id = ?', [payload.creatorId]);
+      if (creator) req.creator = creator;
     }
+  } catch {
+    // Ignore invalid optional token
+  }
+  return next();
+};
+
+// Helper: build normalized character object
+function formatCharacter(row) {
+  const hero = row.is_builtin ? heroByCn.get(row.name) : null;
+  return {
+    id: row.id,
+    creator_id: row.creator_id,
+    is_builtin: Boolean(row.is_builtin),
+    name: row.name,
+    username: row.name, // backwards-compatible alias
+    en_name: row.en_name || hero?.name || '',
+    avatar: row.avatar || '',
+    rank: row.rank || '坚韧黑铁',
+    title: row.is_builtin ? '' : row.title || '',
+    identity: row.identity || '',
+    region: row.region || '',
+  };
+}
+
+// Helper: safely parse JSON array
+function parseJsonArray(val) {
+  if (Array.isArray(val)) return val;
+  try {
+    const parsed = JSON.parse(val || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+// Helper: consistent post SELECT & formatting
+const POST_SELECT_SQL = `
+  SELECT
+    p.*,
+    CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE COALESCE(c.name, '匿名用户') END AS display_username,
+    CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(c.en_name, '') END AS display_en_name,
+    CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(c.avatar, '') END AS display_avatar,
+    CASE WHEN p.is_anonymous = 1 THEN '坚韧黑铁' ELSE COALESCE(NULLIF(p.user_rank, ''), NULLIF(c.rank, ''), '坚韧黑铁') END AS display_rank,
+    CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(NULLIF(p.user_title, ''), CASE WHEN c.is_builtin = 1 THEN '' ELSE COALESCE(c.title, '') END, '') END AS display_title,
+    CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(NULLIF(p.user_identity, ''), CASE WHEN c.is_builtin = 1 THEN '' ELSE COALESCE(c.identity, '') END, '') END AS display_identity,
+    COALESCE(p.custom_replies_count, (SELECT COUNT(*) FROM replies WHERE post_id = p.id)) AS replies_count,
+    (SELECT COUNT(*) FROM replies WHERE post_id = p.id) AS actual_replies_count
+  FROM posts p
+  LEFT JOIN characters c ON p.user_id = c.id
+`;
+
+function formatPost(row) {
+  return {
+    id: row.id,
+    creator_id: row.creator_id,
+    user_id: row.is_anonymous ? null : row.user_id || null,
+    title: row.title,
+    content: row.content,
+    category: row.category,
+    images: parseJsonArray(row.images),
+    is_anonymous: Boolean(row.is_anonymous),
+    custom_time: row.custom_time || '',
+    region: row.region || '',
+    user_title: row.user_title || '',
+    user_identity: row.user_identity || '',
+    user_rank: row.user_rank || '',
+    views: Number(row.views || 0),
+    likes: Number(row.likes || 0),
+    sort_order: Number(row.sort_order || 0),
+    is_pinned: Boolean(row.is_pinned),
+    is_showcase: Boolean(row.is_showcase),
+    lang: row.lang || 'zh',
+    custom_replies_count: row.custom_replies_count === undefined ? null : row.custom_replies_count,
+    replies_count: Number(row.replies_count || 0),
+    actual_replies_count: Number(row.actual_replies_count || 0),
+    display_username: row.display_username || '匿名用户',
+    display_en_name: row.display_en_name || '',
+    display_avatar: row.display_avatar || '',
+    display_rank: row.display_rank || '坚韧黑铁',
+    display_title: row.display_title || '',
+    display_identity: row.display_identity || '',
+    // Aliases
+    username: row.display_username || '匿名用户',
+    avatar: row.display_avatar || '',
+    rank: row.display_rank || '坚韧黑铁',
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+const REPLY_SELECT_SQL = `
+  SELECT
+    r.*,
+    CASE WHEN r.is_anonymous = 1 THEN '匿名用户' ELSE COALESCE(c.name, '匿名用户') END AS display_username,
+    CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(c.en_name, '') END AS display_en_name,
+    CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(c.avatar, '') END AS display_avatar,
+    CASE WHEN r.is_anonymous = 1 THEN '坚韧黑铁' ELSE COALESCE(NULLIF(r.user_rank, ''), NULLIF(c.rank, ''), '坚韧黑铁') END AS display_rank,
+    CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(NULLIF(r.user_title, ''), CASE WHEN c.is_builtin = 1 THEN '' ELSE COALESCE(c.title, '') END, '') END AS display_title,
+    CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(NULLIF(r.user_identity, ''), CASE WHEN c.is_builtin = 1 THEN '' ELSE COALESCE(c.identity, '') END, '') END AS display_identity,
+    parent.floor_number AS parent_floor_number,
+    CASE WHEN parent.is_anonymous = 1 THEN '匿名用户' ELSE COALESCE(pc.name, '匿名用户') END AS parent_username,
+    parent.content AS parent_content
+  FROM replies r
+  LEFT JOIN characters c ON r.user_id = c.id
+  LEFT JOIN replies parent ON r.parent_reply_id = parent.id
+  LEFT JOIN characters pc ON parent.user_id = pc.id
+`;
+
+function formatReply(row, fallbackFloor = null) {
+  return {
+    id: row.id,
+    post_id: row.post_id,
+    user_id: row.is_anonymous ? null : row.user_id || null,
+    content: row.content,
+    images: parseJsonArray(row.images),
+    is_anonymous: Boolean(row.is_anonymous),
+    custom_time: row.custom_time || '',
+    region: row.region || '',
+    user_title: row.user_title || '',
+    user_identity: row.user_identity || '',
+    user_rank: row.user_rank || '',
+    floor_number: row.floor_number ?? fallbackFloor,
+    parent_reply_id: row.parent_reply_id || null,
+    parent_floor_number: row.parent_floor_number ?? null,
+    parent_username: row.parent_username || '',
+    parent_content: row.parent_content || '',
+    likes: Number(row.likes || 0),
+    sort_order: Number(row.sort_order || 0),
+    display_username: row.display_username || '匿名用户',
+    display_en_name: row.display_en_name || '',
+    display_avatar: row.display_avatar || '',
+    display_rank: row.display_rank || '坚韧黑铁',
+    display_title: row.display_title || '',
+    display_identity: row.display_identity || '',
+    username: row.display_username || '匿名用户',
+    avatar: row.display_avatar || '',
+    rank: row.display_rank || '坚韧黑铁',
+    created_at: row.created_at,
+  };
+}
+
+async function fetchPostReplies(postId) {
+  const rows = await dbAll(
+    `${REPLY_SELECT_SQL}
+     WHERE r.post_id = ?
+     ORDER BY CAST(COALESCE(r.floor_number, 999999) AS INTEGER) ASC, r.sort_order ASC, r.created_at ASC, r.id ASC`,
+    [postId]
+  );
+  let floorCounter = 1;
+  return rows.map((row) => {
+    const floor = row.floor_number ?? floorCounter;
+    floorCounter = Math.max(floorCounter, Number(floor)) + 1;
+    return formatReply(row, floor);
+  });
+}
+
+async function resolveOrCreateSpeakerId(creatorId, speakerId, customName, isAnonymous) {
+  if (isAnonymous) return 0;
+  const numericId = Number(speakerId);
+  if (Number.isInteger(numericId) && numericId > 0) {
+    const valid = await dbGet(
+      'SELECT id FROM characters WHERE id = ? AND (is_builtin = 1 OR creator_id = ?)',
+      [numericId, creatorId]
+    );
+    if (valid) return valid.id;
+  }
+
+  const trimmed = (customName || '').trim();
+  if (trimmed) {
+    const existing = await dbGet(
+      'SELECT id FROM characters WHERE (LOWER(name) = LOWER(?) OR LOWER(en_name) = LOWER(?)) AND (creator_id = ? OR is_builtin = 1) ORDER BY is_builtin ASC LIMIT 1',
+      [trimmed, trimmed, creatorId]
+    );
+    if (existing) return existing.id;
+
+    const inserted = await dbRun(
+      `INSERT INTO characters (creator_id, is_builtin, name, en_name, avatar, rank, title, identity, region)
+       VALUES (?, 0, ?, '', '', '坚韧黑铁', '', '', '')`,
+      [creatorId, trimmed]
+    );
+    return inserted.lastID;
+  }
+
+  return 0;
+}
+
+// ==========================================
+// Auth Endpoints (Dual-Track: OAuth + Password)
+// ==========================================
+app.get('/api/auth/providers', (req, res) => {
+  res.json({
+    password: true,
+    google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    github: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET),
   });
 });
 
-// JWT验证中间件（可选，编辑模式下需要）
-const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+app.post('/api/auth/register', authRateLimiter, async (req, res) => {
+  const username = (req.body.username || '').trim();
+  const displayName = (req.body.display_name || username).trim();
+  const password = req.body.password || '';
 
-  if (!token) {
-    return res.status(401).json({ error: '未授权访问' });
+  if (username.length < 2 || username.length > 32) {
+    return res.status(400).json({ error: 'Username must be 2-32 characters' });
   }
-
-  jwt.verify(token, JWT_SECRET, (err, user) => {
-    if (err) {
-      return res.status(403).json({ error: '令牌无效' });
-    }
-    req.user = user;
-    next();
-  });
-};
-
-// 可选认证（编辑模式需要）
-const optionalAuth = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  if (token) {
-    jwt.verify(token, JWT_SECRET, (err, user) => {
-      if (!err) {
-        req.user = user;
-      }
-      next();
-    });
-  } else {
-    next();
-  }
-};
-
-// 用户注册
-app.post('/api/register', async (req, res) => {
-  const { username, password } = req.body;
-
-  if (!username || !password) {
-    return res.status(400).json({ error: '用户名和密码不能为空' });
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
   }
 
   try {
-    const hashedPassword = await bcryptHash(password, 10);
-    db.run('INSERT INTO users (username, password) VALUES (?, ?)', 
-      [username, hashedPassword], function(err) {
-      if (err) {
-        if (err.message.includes('UNIQUE constraint')) {
-          return res.status(400).json({ error: '用户名已存在' });
-        }
-        return res.status(500).json({ error: '注册失败' });
-      }
-
-      const token = jwt.sign({ id: this.lastID, username }, JWT_SECRET);
-      res.json({ 
-        token, 
-        user: { 
-          id: this.lastID, 
-          username, 
-          avatar: 'avatars/default-avatar.png',
-          rank: '坚韧黑铁',
-          title: '',
-          identity: ''
-        } 
-      });
-    });
-  } catch (error) {
-    res.status(500).json({ error: '注册失败' });
+    const hash = await bcryptHash(password, 12);
+    const result = await dbRun(
+      'INSERT INTO creators (username, display_name, password_hash, is_admin) VALUES (?, ?, ?, 0)',
+      [username, displayName, hash]
+    );
+    const creator = await dbGet('SELECT * FROM creators WHERE id = ?', [result.lastID]);
+    const token = signCreatorToken(creator);
+    return res.status(201).json({ token, creator: sanitizeCreator(creator, []) });
+  } catch (err) {
+    if (String(err.message).includes('UNIQUE')) {
+      return res.status(409).json({ error: 'Username already exists' });
+    }
+    console.error('Register error:', err);
+    return res.status(500).json({ error: 'Registration failed' });
   }
 });
 
-// 用户登录
-app.post('/api/login', (req, res) => {
-  const { username, password } = req.body;
+app.post('/api/auth/login', authRateLimiter, async (req, res) => {
+  const username = (req.body.username || '').trim();
+  const password = req.body.password || '';
 
-  db.get('SELECT * FROM users WHERE username = ?', [username], async (err, user) => {
-    if (err) {
-      return res.status(500).json({ error: '登录失败' });
+  if (!username || !password) {
+    return res.status(400).json({ error: 'Username and password are required' });
+  }
+
+  try {
+    const creator = await dbGet('SELECT * FROM creators WHERE username = ?', [username]);
+    if (!creator || !creator.password_hash) {
+      return res.status(401).json({ error: 'Invalid username or password' });
     }
-
-    if (!user) {
-      return res.status(401).json({ error: '用户名或密码错误' });
+    const valid = await bcryptCompare(password, creator.password_hash);
+    if (!valid) {
+      return res.status(401).json({ error: 'Invalid username or password' });
     }
+    const oauthProviders = await getOAuthProvidersForCreator(creator.id);
+    const token = signCreatorToken(creator);
+    return res.json({ token, creator: sanitizeCreator(creator, oauthProviders) });
+  } catch (err) {
+    console.error('Login error:', err);
+    return res.status(500).json({ error: 'Login failed' });
+  }
+});
 
+app.get('/api/auth/me', authenticateCreator, async (req, res) => {
+  try {
+    const oauthProviders = await getOAuthProvidersForCreator(req.creator.id);
+    return res.json(sanitizeCreator(req.creator, oauthProviders));
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to load profile' });
+  }
+});
+
+app.put('/api/auth/me', authenticateCreator, async (req, res) => {
+  const displayName = (req.body.display_name || '').trim();
+  if (!displayName || displayName.length > 40) {
+    return res.status(400).json({ error: 'Display name must be 1-40 characters' });
+  }
+  try {
+    await dbRun('UPDATE creators SET display_name = ? WHERE id = ?', [displayName, req.creator.id]);
+    const updated = await dbGet('SELECT * FROM creators WHERE id = ?', [req.creator.id]);
+    const oauthProviders = await getOAuthProvidersForCreator(updated.id);
+    return res.json(sanitizeCreator(updated, oauthProviders));
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to update profile' });
+  }
+});
+
+app.put('/api/auth/password', authenticateCreator, async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  if (!newPassword || newPassword.length < 8) {
+    return res.status(400).json({ error: 'New password must be at least 8 characters' });
+  }
+  try {
+    if (req.creator.password_hash) {
+      const ok = await bcryptCompare(currentPassword || '', req.creator.password_hash);
+      if (!ok) return res.status(401).json({ error: 'Current password is incorrect' });
+    }
+    const newHash = await bcryptHash(newPassword, 12);
+    await dbRun('UPDATE creators SET password_hash = ? WHERE id = ?', [newHash, req.creator.id]);
+    const updated = await dbGet('SELECT * FROM creators WHERE id = ?', [req.creator.id]);
+    const oauthProviders = await getOAuthProvidersForCreator(updated.id);
+    return res.json({ success: true, creator: sanitizeCreator(updated, oauthProviders) });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to update password' });
+  }
+});
+
+app.delete('/api/auth/oauth/:provider', authenticateCreator, async (req, res) => {
+  const provider = req.params.provider;
+  if (!['google', 'github'].includes(provider)) {
+    return res.status(400).json({ error: 'Unsupported provider' });
+  }
+  try {
+    const accounts = await getOAuthProvidersForCreator(req.creator.id);
+    const hasPassword = Boolean(req.creator.password_hash);
+    if (!hasPassword && accounts.length <= 1) {
+      return res.status(400).json({ error: 'Set a password before unlinking your only sign-in method' });
+    }
+    await dbRun('DELETE FROM creator_oauth_accounts WHERE creator_id = ? AND provider = ?', [req.creator.id, provider]);
+    const updatedAccounts = await getOAuthProvidersForCreator(req.creator.id);
+    return res.json({ success: true, creator: sanitizeCreator(req.creator, updatedAccounts) });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to unlink account' });
+  }
+});
+
+// Helper: find/link/create creator from verified OAuth profile (ZERO email stored)
+async function resolveOAuthCreator({ provider, providerUserId, providerUsername, displayName, avatarUrl, linkCreatorId }) {
+  const existingLink = await dbGet(
+    'SELECT * FROM creator_oauth_accounts WHERE provider = ? AND provider_user_id = ?',
+    [provider, providerUserId]
+  );
+
+  if (linkCreatorId) {
+    if (existingLink && existingLink.creator_id !== linkCreatorId) {
+      throw new Error('This external account is already linked to another creator');
+    }
+    if (!existingLink) {
+      await dbRun(
+        'INSERT INTO creator_oauth_accounts (creator_id, provider, provider_user_id, provider_username) VALUES (?, ?, ?, ?)',
+        [linkCreatorId, provider, providerUserId, providerUsername || '']
+      );
+    }
+    return dbGet('SELECT * FROM creators WHERE id = ?', [linkCreatorId]);
+  }
+
+  if (existingLink) {
+    return dbGet('SELECT * FROM creators WHERE id = ?', [existingLink.creator_id]);
+  }
+
+  // Create new creator with unique username
+  const baseName = (providerUsername || displayName || `${provider}_user`).replace(/[^\w\- \u4e00-\u9fa5]/g, '').trim().slice(0, 24) || `${provider}_user`;
+  let candidate = baseName;
+  let attempt = 0;
+  while (await dbGet('SELECT id FROM creators WHERE username = ?', [candidate])) {
+    attempt += 1;
+    candidate = `${baseName}_${crypto.randomBytes(2).toString('hex')}`;
+    if (attempt > 10) candidate = `${provider}_${crypto.randomBytes(4).toString('hex')}`;
+  }
+
+  const created = await dbRun(
+    'INSERT INTO creators (username, display_name, password_hash, avatar, is_admin) VALUES (?, ?, NULL, ?, 0)',
+    [candidate, (displayName || baseName).slice(0, 40), avatarUrl || '']
+  );
+
+  await dbRun(
+    'INSERT INTO creator_oauth_accounts (creator_id, provider, provider_user_id, provider_username) VALUES (?, ?, ?, ?)',
+    [created.lastID, provider, providerUserId, providerUsername || '']
+  );
+
+  return dbGet('SELECT * FROM creators WHERE id = ?', [created.lastID]);
+}
+
+function getCallbackBaseUrl(req) {
+  if (process.env.BACKEND_PUBLIC_URL) return process.env.BACKEND_PUBLIC_URL.replace(/\/$/, '');
+  const proto = req.headers['x-forwarded-proto'] || req.protocol;
+  return `${proto}://${req.get('host')}`;
+}
+
+function defaultFrontendCallback() {
+  return process.env.FRONTEND_URL
+    ? `${process.env.FRONTEND_URL.replace(/\/$/, '')}/runeterra/auth/callback`
+    : 'https://bnnchamploo.github.io/runeterra/auth/callback';
+}
+
+// GitHub OAuth (scope: read:user — NO email)
+app.get('/api/auth/github/start', (req, res) => {
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  if (!clientId || !process.env.GITHUB_CLIENT_SECRET) {
+    return res.status(503).json({ error: 'GitHub OAuth is not configured on this server' });
+  }
+  const requestedRedirect = req.query.redirect;
+  const redirectTarget = isRedirectUrlAllowed(requestedRedirect) ? requestedRedirect : defaultFrontendCallback();
+
+  let linkCreatorId = null;
+  if (req.query.link_token) {
     try {
-      const valid = await bcryptCompare(password, user.password);
-      if (!valid) {
-        return res.status(401).json({ error: '用户名或密码错误' });
-      }
-
-      const token = jwt.sign({ id: user.id, username: user.username }, JWT_SECRET);
-      res.json({ 
-        token, 
-        user: { 
-          id: user.id, 
-          username: user.username, 
-          avatar: user.avatar || 'avatars/default-avatar.png',
-          rank: user.rank || '坚韧黑铁',
-          title: user.title || '',
-          identity: user.identity || ''
-        } 
-      });
-    } catch (error) {
-      res.status(500).json({ error: '登录失败' });
+      const payload = jwt.verify(String(req.query.link_token), JWT_SECRET);
+      if (payload.type === 'creator') linkCreatorId = payload.creatorId;
+    } catch {
+      // Ignore invalid link token
     }
-  });
+  }
+
+  const state = jwt.sign(
+    { nonce: crypto.randomBytes(12).toString('hex'), redirect: redirectTarget, linkCreatorId },
+    JWT_SECRET,
+    { expiresIn: '5m' }
+  );
+  const callbackUrl = `${getCallbackBaseUrl(req)}/api/auth/github/callback`;
+  const authUrl = new URL('https://github.com/login/oauth/authorize');
+  authUrl.searchParams.set('client_id', clientId);
+  authUrl.searchParams.set('redirect_uri', callbackUrl);
+  authUrl.searchParams.set('scope', 'read:user');
+  authUrl.searchParams.set('state', state);
+  return res.redirect(authUrl.toString());
 });
 
-// 获取所有用户（用于编辑模式选择）
-app.get('/api/users', (req, res) => {
-  db.all('SELECT id, username, avatar, rank, title, identity FROM users ORDER BY username', (err, users) => {
-    if (err) {
-      return res.status(500).json({ error: '获取用户列表失败' });
-    }
-    res.json(users);
-  });
-});
-
-// 获取当前用户信息
-app.get('/api/user', authenticateToken, (req, res) => {
-  db.get('SELECT id, username, avatar, rank, title, identity FROM users WHERE id = ?', 
-    [req.user.id], (err, user) => {
-    if (err) {
-      return res.status(500).json({ error: '获取用户信息失败' });
-    }
-    if (!user) {
-      return res.status(404).json({ error: '用户不存在' });
-    }
-    res.json(user);
-  });
-});
-
-// 更新用户信息
-app.put('/api/user', authenticateToken, uploadAvatar.single('avatar'), (req, res) => {
-  const { username, rank, title, identity } = req.body; // rank现在是文本
-  const updates = [];
-  const values = [];
-
-  if (username) {
-    updates.push('username = ?');
-    values.push(username);
+app.get('/api/auth/github/callback', async (req, res) => {
+  const { code, state } = req.query;
+  let stateData;
+  try {
+    stateData = jwt.verify(String(state || ''), JWT_SECRET);
+  } catch {
+    return res.status(400).send('Invalid or expired OAuth state');
   }
-  if (rank !== undefined) {
-    updates.push('rank = ?');
-    values.push(rank);
-  }
-  if (title !== undefined) {
-    updates.push('title = ?');
-    values.push(title);
-  }
-  if (identity !== undefined) {
-    updates.push('identity = ?');
-    values.push(identity);
-  }
-  if (req.file) {
-    updates.push('avatar = ?');
-    values.push(`avatars/${req.file.filename}`);
-  }
+  const redirectTarget = isRedirectUrlAllowed(stateData.redirect) ? stateData.redirect : defaultFrontendCallback();
 
-  if (updates.length === 0) {
-    return res.status(400).json({ error: '没有要更新的内容' });
-  }
-
-  values.push(req.user.id);
-  db.run(`UPDATE users SET ${updates.join(', ')} WHERE id = ?`, values, function(err) {
-    if (err) {
-      if (err.message.includes('UNIQUE constraint')) {
-        return res.status(400).json({ error: '用户名已存在' });
-      }
-      return res.status(500).json({ error: '更新失败' });
-    }
-
-    db.get('SELECT id, username, avatar, rank, title, identity FROM users WHERE id = ?', 
-      [req.user.id], (err, user) => {
-      if (err) {
-        return res.status(500).json({ error: '获取更新后的用户信息失败' });
-      }
-      res.json(user);
+  try {
+    const tokenResp = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_id: process.env.GITHUB_CLIENT_ID,
+        client_secret: process.env.GITHUB_CLIENT_SECRET,
+        code: String(code || ''),
+        redirect_uri: `${getCallbackBaseUrl(req)}/api/auth/github/callback`,
+      }),
     });
-  });
+    const tokenJson = await tokenResp.json();
+    if (!tokenJson.access_token) {
+      return res.redirect(`${redirectTarget}#error=${encodeURIComponent('GitHub token exchange failed')}`);
+    }
+
+    const profileResp = await fetch('https://api.github.com/user', {
+      headers: {
+        Authorization: `Bearer ${tokenJson.access_token}`,
+        'User-Agent': 'BandleForest-Studio',
+        Accept: 'application/vnd.github+json',
+      },
+    });
+    const profile = await profileResp.json();
+    if (!profile.id) {
+      return res.redirect(`${redirectTarget}#error=${encodeURIComponent('GitHub profile fetch failed')}`);
+    }
+
+    // Intentionally ignore profile.email
+    const creator = await resolveOAuthCreator({
+      provider: 'github',
+      providerUserId: String(profile.id),
+      providerUsername: profile.login || '',
+      displayName: profile.name || profile.login || 'Creator',
+      avatarUrl: profile.avatar_url || '',
+      linkCreatorId: stateData.linkCreatorId || null,
+    });
+
+    const jwtToken = signCreatorToken(creator);
+    return res.redirect(`${redirectTarget}#token=${encodeURIComponent(jwtToken)}`);
+  } catch (err) {
+    console.error('GitHub OAuth error:', err);
+    return res.redirect(`${redirectTarget}#error=${encodeURIComponent(err.message || 'GitHub OAuth failed')}`);
+  }
 });
 
-// 上传帖子/回复图片
-app.post('/api/upload-image', uploadPostImages.array('images', 10), (req, res) => {
-  if (!req.files || req.files.length === 0) {
-    return res.status(400).json({ error: '没有上传文件' });
+// Google OAuth (scope: openid profile — NO email)
+app.get('/api/auth/google/start', (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
+    return res.status(503).json({ error: 'Google OAuth is not configured on this server' });
+  }
+  const requestedRedirect = req.query.redirect;
+  const redirectTarget = isRedirectUrlAllowed(requestedRedirect) ? requestedRedirect : defaultFrontendCallback();
+
+  let linkCreatorId = null;
+  if (req.query.link_token) {
+    try {
+      const payload = jwt.verify(String(req.query.link_token), JWT_SECRET);
+      if (payload.type === 'creator') linkCreatorId = payload.creatorId;
+    } catch {
+      // Ignore invalid link token
+    }
   }
 
-  const imageUrls = req.files.map(file => `posts/${file.filename}`);
-  res.json({ images: imageUrls });
+  const state = jwt.sign(
+    { nonce: crypto.randomBytes(12).toString('hex'), redirect: redirectTarget, linkCreatorId },
+    JWT_SECRET,
+    { expiresIn: '5m' }
+  );
+  const callbackUrl = `${getCallbackBaseUrl(req)}/api/auth/google/callback`;
+  const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  authUrl.searchParams.set('client_id', clientId);
+  authUrl.searchParams.set('redirect_uri', callbackUrl);
+  authUrl.searchParams.set('response_type', 'code');
+  authUrl.searchParams.set('scope', 'openid profile');
+  authUrl.searchParams.set('state', state);
+  return res.redirect(authUrl.toString());
 });
 
-// 获取帖子列表
-app.get('/api/posts', (req, res) => {
-  const { category, page = 1, limit = 20 } = req.query;
-  const offset = (page - 1) * limit;
-  
-  let query = `
-    SELECT p.*, 
-    p.title as post_title,
-    CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE u.username END as username,
-    CASE WHEN p.is_anonymous = 1 THEN 'avatars/default-avatar.png' ELSE u.avatar END as avatar,
-    CASE WHEN p.is_anonymous = 1 THEN '坚韧黑铁' ELSE COALESCE(p.user_rank, u.rank, '坚韧黑铁') END as rank,
-    CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(p.user_title, u.title, '') END as user_title_display,
-    CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(p.user_identity, u.identity, '') END as identity,
-    COALESCE(p.custom_replies_count, (SELECT COUNT(*) FROM replies WHERE post_id = p.id)) as replies_count
-    FROM posts p
-    LEFT JOIN users u ON p.user_id = u.id
-  `;
+app.get('/api/auth/google/callback', async (req, res) => {
+  const { code, state } = req.query;
+  let stateData;
+  try {
+    stateData = jwt.verify(String(state || ''), JWT_SECRET);
+  } catch {
+    return res.status(400).send('Invalid or expired OAuth state');
+  }
+  const redirectTarget = isRedirectUrlAllowed(stateData.redirect) ? stateData.redirect : defaultFrontendCallback();
+
+  try {
+    const tokenResp = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code: String(code || ''),
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: `${getCallbackBaseUrl(req)}/api/auth/google/callback`,
+        grant_type: 'authorization_code',
+      }),
+    });
+    const tokenJson = await tokenResp.json();
+    if (!tokenJson.access_token) {
+      return res.redirect(`${redirectTarget}#error=${encodeURIComponent('Google token exchange failed')}`);
+    }
+
+    const profileResp = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+    });
+    const profile = await profileResp.json();
+    if (!profile.sub) {
+      return res.redirect(`${redirectTarget}#error=${encodeURIComponent('Google profile fetch failed')}`);
+    }
+
+    // Intentionally ignore profile.email
+    const creator = await resolveOAuthCreator({
+      provider: 'google',
+      providerUserId: String(profile.sub),
+      providerUsername: profile.name || 'google_user',
+      displayName: profile.name || 'Creator',
+      avatarUrl: profile.picture || '',
+      linkCreatorId: stateData.linkCreatorId || null,
+    });
+
+    const jwtToken = signCreatorToken(creator);
+    return res.redirect(`${redirectTarget}#token=${encodeURIComponent(jwtToken)}`);
+  } catch (err) {
+    console.error('Google OAuth error:', err);
+    return res.redirect(`${redirectTarget}#error=${encodeURIComponent(err.message || 'Google OAuth failed')}`);
+  }
+});
+
+// ==========================================
+// Characters (Speakers) API — Scoped per Creator
+// ==========================================
+app.get('/api/characters', optionalCreator, async (req, res) => {
+  try {
+    let rows;
+    if (req.creator) {
+      rows = await dbAll(
+        'SELECT * FROM characters WHERE is_builtin = 1 OR creator_id = ? ORDER BY is_builtin ASC, name ASC',
+        [req.creator.id]
+      );
+    } else {
+      rows = await dbAll('SELECT * FROM characters WHERE is_builtin = 1 ORDER BY name ASC');
+    }
+    return res.json(rows.map(formatCharacter));
+  } catch (err) {
+    console.error('List characters error:', err);
+    return res.status(500).json({ error: 'Failed to load characters' });
+  }
+});
+
+app.post('/api/characters', authenticateCreator, uploadAvatar.single('avatar'), async (req, res) => {
+  const name = (req.body.name || req.body.username || '').trim();
+  if (!name) return res.status(400).json({ error: 'Character name is required' });
+
+  const enName = (req.body.en_name || '').trim();
+  const rank = (req.body.rank || '坚韧黑铁').trim();
+  const title = (req.body.title || '').trim();
+  const identity = (req.body.identity || '').trim();
+  const region = (req.body.region || '').trim();
+  const avatar = req.file ? `avatars/${req.file.filename}` : (req.body.avatar || '');
+
+  try {
+    const result = await dbRun(
+      `INSERT INTO characters (creator_id, is_builtin, name, en_name, avatar, rank, title, identity, region)
+       VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?)`,
+      [req.creator.id, name, enName, avatar, rank, title, identity, region]
+    );
+    const row = await dbGet('SELECT * FROM characters WHERE id = ?', [result.lastID]);
+    return res.status(201).json(formatCharacter(row));
+  } catch (err) {
+    console.error('Create character error:', err);
+    return res.status(500).json({ error: 'Failed to create character' });
+  }
+});
+
+app.put('/api/characters/:id', authenticateCreator, uploadAvatar.single('avatar'), async (req, res) => {
+  const charId = Number(req.params.id);
+  try {
+    const existing = await dbGet('SELECT * FROM characters WHERE id = ?', [charId]);
+    if (!existing) return res.status(404).json({ error: 'Character not found' });
+    if (existing.is_builtin || existing.creator_id !== req.creator.id) {
+      return res.status(403).json({ error: 'You can only edit your own custom characters' });
+    }
+
+    const updates = [];
+    const values = [];
+    for (const field of ['name', 'en_name', 'rank', 'title', 'identity', 'region']) {
+      if (req.body[field] !== undefined) {
+        updates.push(`${field} = ?`);
+        values.push(String(req.body[field]).trim());
+      }
+    }
+    if (req.file) {
+      updates.push('avatar = ?');
+      values.push(`avatars/${req.file.filename}`);
+    } else if (req.body.clear_avatar === 'true') {
+      updates.push('avatar = ?');
+      values.push('');
+    }
+
+    if (updates.length > 0) {
+      values.push(charId);
+      await dbRun(`UPDATE characters SET ${updates.join(', ')} WHERE id = ?`, values);
+    }
+    const updated = await dbGet('SELECT * FROM characters WHERE id = ?', [charId]);
+    return res.json(formatCharacter(updated));
+  } catch (err) {
+    console.error('Update character error:', err);
+    return res.status(500).json({ error: 'Failed to update character' });
+  }
+});
+
+app.delete('/api/characters/:id', authenticateCreator, async (req, res) => {
+  const charId = Number(req.params.id);
+  try {
+    const existing = await dbGet('SELECT * FROM characters WHERE id = ?', [charId]);
+    if (!existing) return res.status(404).json({ error: 'Character not found' });
+    if (existing.is_builtin || existing.creator_id !== req.creator.id) {
+      return res.status(403).json({ error: 'You can only delete your own custom characters' });
+    }
+    await dbRun('DELETE FROM characters WHERE id = ?', [charId]);
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Delete character error:', err);
+    return res.status(500).json({ error: 'Failed to delete character' });
+  }
+});
+
+// ==========================================
+// Image Upload
+// ==========================================
+app.post('/api/upload-image', authenticateCreator, uploadPostImages.array('images', 10), (req, res) => {
+  if (!req.files || req.files.length === 0) {
+    return res.status(400).json({ error: 'No files uploaded' });
+  }
+  return res.json({ images: req.files.map((f) => `posts/${f.filename}`) });
+});
+
+// ==========================================
+// Posts & Studio Save API — Scoped per Creator
+// ==========================================
+app.get('/api/posts', optionalCreator, async (req, res) => {
+  const { category, scope, lang, limit = 100, page = 1 } = req.query;
+  const resolvedScope = scope || (req.creator ? 'workspace' : 'showcase');
+
+  if (resolvedScope === 'workspace' && !req.creator) {
+    return res.status(401).json({ error: 'Sign in to view your workspace' });
+  }
+
+  const conditions = [];
   const params = [];
 
-  if (category && category !== '') {
-    // 检查是否是主板块，如果是，需要查询主板块和所有子板块
-    const mainCategory = CATEGORIES[category];
-    if (mainCategory && mainCategory.subcategories && mainCategory.subcategories.length > 0) {
-      const subKeys = mainCategory.subcategories;
-      query += ' WHERE (p.category = ?';
-      params.push(category);
-      subKeys.forEach(subKey => {
-        query += ' OR p.category = ?';
-        params.push(subKey);
-      });
-      query += ')';
-    } else {
-      query += ' WHERE p.category = ?';
-      params.push(category);
-    }
-  }
-  // 如果category为空，不添加WHERE条件，显示所有帖子
-
-  query += ' ORDER BY p.is_pinned DESC, p.sort_order ASC, p.created_at DESC LIMIT ? OFFSET ?';
-  params.push(limit, offset);
-
-  db.all(query, params, (err, posts) => {
-    if (err) {
-      return res.status(500).json({ error: '获取帖子列表失败' });
-    }
-    res.json(posts.map(post => ({
-      ...post,
-      title: post.post_title || post.title, // 确保title是帖子标题
-      user_title: post.user_title_display, // 用户头衔用于显示
-      images: JSON.parse(post.images || '[]')
-    })));
-  });
-});
-
-// 获取单个帖子
-app.get('/api/posts/:id', optionalAuth, (req, res) => {
-  const postId = req.params.id;
-
-  // 增加浏览量
-  db.run('UPDATE posts SET views = views + 1 WHERE id = ?', [postId]);
-
-  db.get(`
-    SELECT p.*,
-    p.title as post_title,
-    CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE u.username END as username,
-    CASE WHEN p.is_anonymous = 1 THEN 'avatars/default-avatar.png' ELSE u.avatar END as avatar,
-    CASE WHEN p.is_anonymous = 1 THEN '坚韧黑铁' ELSE COALESCE(p.user_rank, u.rank, '坚韧黑铁') END as rank,
-    CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(p.user_title, CASE WHEN u.identity = '英雄' THEN '' ELSE u.title END, '') END as user_title_display,
-    CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(p.user_identity, CASE WHEN u.identity = '英雄' THEN '' ELSE u.identity END, '') END as identity,
-    COALESCE(p.custom_replies_count, (SELECT COUNT(*) FROM replies WHERE post_id = p.id)) as replies_count
-    FROM posts p
-    LEFT JOIN users u ON p.user_id = u.id
-    WHERE p.id = ?
-  `, [postId], (err, post) => {
-    if (err) {
-      return res.status(500).json({ error: '获取帖子失败' });
-    }
-    if (!post) {
-      return res.status(404).json({ error: '帖子不存在' });
-    }
-    res.json({
-      ...post,
-      title: post.post_title || post.title, // 确保title是帖子标题
-      user_title: post.user_title_display, // 用户头衔用于显示
-      images: JSON.parse(post.images || '[]')
-    });
-  });
-});
-
-// 创建帖子（支持编辑模式的手动填写）
-app.post('/api/posts', authenticateToken, async (req, res) => {
-  const { 
-    title, 
-    content, 
-    category, 
-    user_id, 
-    is_anonymous, 
-    custom_time, 
-    region, 
-    user_title, 
-    user_identity,
-    user_rank,
-    images,
-    sort_order
-  } = req.body;
-
-  if (!title || !content || !category) {
-    return res.status(400).json({ error: '标题、内容和分类不能为空' });
-  }
-
-  const userId = user_id || req.user.id;
-  const imagesJson = JSON.stringify(images || []);
-
-  db.run(`INSERT INTO posts (
-    user_id, title, content, category, images, is_anonymous, 
-    custom_time, region, user_title, user_identity, user_rank, sort_order
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, 
-    [userId, title, content, category, imagesJson, is_anonymous ? 1 : 0, 
-     custom_time, region, user_title, user_identity, user_rank || null, sort_order || 0], 
-    async function(err) {
-    if (err) {
-      return res.status(500).json({ error: '发布帖子失败' });
-    }
-
-    db.get(`
-      SELECT p.*,
-      CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE u.username END as username,
-      CASE WHEN p.is_anonymous = 1 THEN 'avatars/default-avatar.png' ELSE u.avatar END as avatar,
-      CASE WHEN p.is_anonymous = 1 THEN 1 ELSE u.rank END as rank,
-      CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(p.user_title, CASE WHEN u.identity = '英雄' THEN '' ELSE u.title END, '') END as title,
-      CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(p.user_identity, CASE WHEN u.identity = '英雄' THEN '' ELSE u.identity END, '') END as identity
-      FROM posts p
-      LEFT JOIN users u ON p.user_id = u.id
-      WHERE p.id = ?
-    `, [this.lastID], (err, post) => {
-      if (err) {
-        return res.status(500).json({ error: '获取帖子失败' });
-      }
-      res.status(201).json({
-        ...post,
-        images: JSON.parse(post.images || '[]')
-      });
-    });
-  });
-});
-
-// 更新帖子（编辑模式）
-app.put('/api/posts/:id', authenticateToken, async (req, res) => {
-  const postId = req.params.id;
-  const { 
-    title, content, category, user_id, is_anonymous, custom_time, 
-    region, user_title, user_identity, user_rank, images, views, likes, is_pinned, sort_order, custom_replies_count
-  } = req.body;
-
-  const updates = [];
-  const values = [];
-
-  if (title !== undefined) updates.push('title = ?'), values.push(title);
-  if (content !== undefined) updates.push('content = ?'), values.push(content);
-  if (category !== undefined) updates.push('category = ?'), values.push(category);
-  if (user_id !== undefined) updates.push('user_id = ?'), values.push(user_id);
-  if (is_anonymous !== undefined) updates.push('is_anonymous = ?'), values.push(is_anonymous ? 1 : 0);
-  if (custom_time !== undefined) updates.push('custom_time = ?'), values.push(custom_time);
-  if (region !== undefined) updates.push('region = ?'), values.push(region);
-  if (user_title !== undefined) updates.push('user_title = ?'), values.push(user_title);
-  if (user_identity !== undefined) updates.push('user_identity = ?'), values.push(user_identity);
-  if (user_rank !== undefined) updates.push('user_rank = ?'), values.push(user_rank);
-  if (images !== undefined) updates.push('images = ?'), values.push(JSON.stringify(images));
-  if (views !== undefined) updates.push('views = ?'), values.push(views);
-  if (likes !== undefined) updates.push('likes = ?'), values.push(likes);
-  if (is_pinned !== undefined) updates.push('is_pinned = ?'), values.push(is_pinned ? 1 : 0);
-  if (sort_order !== undefined) updates.push('sort_order = ?'), values.push(sort_order);
-  if (custom_replies_count !== undefined) {
-    if (custom_replies_count === null || custom_replies_count === '') {
-      updates.push('custom_replies_count = NULL');
-    } else {
-      updates.push('custom_replies_count = ?'), values.push(parseInt(custom_replies_count) || 0);
-    }
-  }
-
-  if (updates.length === 0) {
-    return res.status(400).json({ error: '没有要更新的内容' });
-  }
-
-  updates.push('updated_at = CURRENT_TIMESTAMP');
-  values.push(postId);
-
-  db.run(`UPDATE posts SET ${updates.join(', ')} WHERE id = ?`, values, function(err) {
-    if (err) {
-      return res.status(500).json({ error: '更新帖子失败' });
-    }
-
-    db.get(`
-      SELECT p.*,
-      p.title as post_title,
-      CASE WHEN p.is_anonymous = 1 THEN '匿名用户' ELSE u.username END as username,
-      CASE WHEN p.is_anonymous = 1 THEN 'avatars/default-avatar.png' ELSE u.avatar END as avatar,
-      CASE WHEN p.is_anonymous = 1 THEN 1 ELSE u.rank END as rank,
-      CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(p.user_title, CASE WHEN u.identity = '英雄' THEN '' ELSE u.title END, '') END as user_title_display,
-      CASE WHEN p.is_anonymous = 1 THEN '' ELSE COALESCE(p.user_identity, CASE WHEN u.identity = '英雄' THEN '' ELSE u.identity END, '') END as identity,
-      COALESCE(p.custom_replies_count, (SELECT COUNT(*) FROM replies WHERE post_id = p.id)) as replies_count
-      FROM posts p
-      LEFT JOIN users u ON p.user_id = u.id
-      WHERE p.id = ?
-    `, [postId], (err, post) => {
-      if (err) {
-        return res.status(500).json({ error: '获取帖子失败' });
-      }
-      res.json({
-        ...post,
-        title: post.post_title || post.title, // 确保title是帖子标题
-        user_title: post.user_title_display, // 用户头衔用于显示
-        images: JSON.parse(post.images || '[]')
-      });
-    });
-  });
-});
-
-// 删除帖子
-app.delete('/api/posts/:id', authenticateToken, (req, res) => {
-  const postId = req.params.id;
-
-  db.run('DELETE FROM posts WHERE id = ?', [postId], function(err) {
-    if (err) {
-      return res.status(500).json({ error: '删除帖子失败' });
-    }
-    res.json({ success: true });
-  });
-});
-
-// 获取帖子回复
-app.get('/api/posts/:id/replies', (req, res) => {
-  const postId = req.params.id;
-
-  db.all(`
-    SELECT r.*,
-    CASE WHEN r.is_anonymous = 1 THEN '匿名用户' ELSE u.username END as username,
-    CASE WHEN r.is_anonymous = 1 THEN 'avatars/default-avatar.png' ELSE u.avatar END as avatar,
-    CASE WHEN r.is_anonymous = 1 THEN '坚韧黑铁' ELSE COALESCE(r.user_rank, u.rank, '坚韧黑铁') END as rank,
-    CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(r.user_title, CASE WHEN u.identity = '英雄' THEN '' ELSE u.title END, '') END as title,
-    CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(r.user_identity, CASE WHEN u.identity = '英雄' THEN '' ELSE u.identity END, '') END as identity,
-    r.likes,
-    r.parent_reply_id,
-    parent.floor_number as parent_floor_number,
-    CASE WHEN parent.is_anonymous = 1 THEN '匿名用户' ELSE parent_user.username END as parent_username,
-    parent.content as parent_content
-    FROM replies r
-    LEFT JOIN users u ON r.user_id = u.id
-    LEFT JOIN replies parent ON r.parent_reply_id = parent.id
-    LEFT JOIN users parent_user ON parent.user_id = parent_user.id
-    WHERE r.post_id = ?
-    ORDER BY CAST(COALESCE(r.floor_number, 999999) AS INTEGER) ASC, r.sort_order ASC, r.created_at ASC
-  `, [postId], (err, replies) => {
-    if (err) {
-      return res.status(500).json({ error: '获取回复失败' });
-    }
-    // 自动计算楼层数（如果未设置）
-    let floorCounter = 1;
-    const processedReplies = replies.map((reply, index) => {
-      if (reply.floor_number === null || reply.floor_number === undefined) {
-        reply.floor_number = floorCounter;
-      }
-      floorCounter = Math.max(floorCounter, reply.floor_number) + 1;
-      return {
-        ...reply,
-        images: JSON.parse(reply.images || '[]')
-      };
-    });
-    res.json(processedReplies);
-  });
-});
-
-// 创建回复
-app.post('/api/posts/:id/replies', authenticateToken, async (req, res) => {
-  const postId = req.params.id;
-  const { 
-    content, 
-    user_id, 
-    is_anonymous, 
-    custom_time, 
-    region, 
-    user_title, 
-    user_identity,
-    user_rank,
-    floor_number,
-    parent_reply_id,
-    images,
-    sort_order
-  } = req.body;
-
-  if (!content) {
-    return res.status(400).json({ error: '回复内容不能为空' });
-  }
-
-  const userId = user_id || req.user.id;
-  const imagesJson = JSON.stringify(images || []);
-
-  // 如果没有指定楼层号，自动计算为当前最大楼层号+1
-  if (!floor_number) {
-    db.get('SELECT MAX(floor_number) as max_floor FROM replies WHERE post_id = ?', [postId], (err, result) => {
-      if (err) {
-        console.error('获取最大楼层号失败:', err);
-        return res.status(500).json({ error: '获取最大楼层号失败' });
-      }
-      const maxFloor = result?.max_floor || 0;
-      const finalFloorNumber = maxFloor + 1;
-      
-      // 执行插入
-      insertReply(finalFloorNumber);
-    });
+  if (resolvedScope === 'workspace') {
+    conditions.push('p.creator_id = ?');
+    params.push(req.creator.id);
   } else {
-    insertReply(floor_number);
+    conditions.push('p.is_showcase = 1');
   }
 
-  function insertReply(finalFloorNumber) {
-    db.run(`INSERT INTO replies (
-      post_id, user_id, content, images, is_anonymous, 
-      custom_time, region, user_title, user_identity, user_rank, floor_number, parent_reply_id, likes, sort_order
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, 
-      [postId, userId, content, imagesJson, is_anonymous ? 1 : 0, 
-       custom_time, region, user_title, user_identity, user_rank || null, finalFloorNumber, parent_reply_id || null, 0, sort_order || 0], 
-      async function(err) {
-      if (err) {
-        return res.status(500).json({ error: '发布回复失败' });
-      }
+  if (lang === 'en' || lang === 'zh') {
+    conditions.push('p.lang = ?');
+    params.push(lang);
+  }
 
-      db.get(`
-      SELECT r.*,
-      CASE WHEN r.is_anonymous = 1 THEN '匿名用户' ELSE u.username END as username,
-      CASE WHEN r.is_anonymous = 1 THEN 'avatars/default-avatar.png' ELSE u.avatar END as avatar,
-      CASE WHEN r.is_anonymous = 1 THEN '坚韧黑铁' ELSE COALESCE(r.user_rank, u.rank, '坚韧黑铁') END as rank,
-      CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(r.user_title, CASE WHEN u.identity = '英雄' THEN '' ELSE u.title END, '') END as title,
-      CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(r.user_identity, CASE WHEN u.identity = '英雄' THEN '' ELSE u.identity END, '') END as identity,
-      r.likes,
-      r.parent_reply_id,
-      parent.floor_number as parent_floor_number,
-      CASE WHEN parent.is_anonymous = 1 THEN '匿名用户' ELSE parent_user.username END as parent_username,
-      parent.content as parent_content
-      FROM replies r
-      LEFT JOIN users u ON r.user_id = u.id
-      LEFT JOIN replies parent ON r.parent_reply_id = parent.id
-      LEFT JOIN users parent_user ON parent.user_id = parent_user.id
-      WHERE r.id = ?
-    `, [this.lastID], (err, reply) => {
-      if (err) {
-        return res.status(500).json({ error: '获取回复失败' });
-      }
-      res.status(201).json({
-        ...reply,
-        images: JSON.parse(reply.images || '[]')
-      });
-    });
-    });
+  if (category && category !== '') {
+    const mainCat = CATEGORIES[category];
+    if (mainCat && mainCat.subcategories && mainCat.subcategories.length > 0) {
+      const allKeys = [category, ...mainCat.subcategories];
+      conditions.push(`p.category IN (${allKeys.map(() => '?').join(',')})`);
+      params.push(...allKeys);
+    } else {
+      conditions.push('p.category = ?');
+      params.push(category);
+    }
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);
+  const offset = (Math.max(Number(page) || 1, 1) - 1) * safeLimit;
+
+  try {
+    const rows = await dbAll(
+      `${POST_SELECT_SQL} ${whereClause}
+       ORDER BY p.is_pinned DESC, p.sort_order ASC, p.created_at DESC
+       LIMIT ? OFFSET ?`,
+      [...params, safeLimit, offset]
+    );
+    return res.json(rows.map(formatPost));
+  } catch (err) {
+    console.error('List posts error:', err);
+    return res.status(500).json({ error: 'Failed to load posts' });
   }
 });
 
-// 更新回复（编辑模式）
-app.put('/api/replies/:id', authenticateToken, async (req, res) => {
-  const replyId = req.params.id;
-  const { 
-    content, user_id, is_anonymous, custom_time, region, 
-    user_title, user_identity, user_rank, floor_number, parent_reply_id, images, likes, sort_order
+app.get('/api/posts/:id', optionalCreator, async (req, res) => {
+  const postId = Number(req.params.id);
+  if (!Number.isInteger(postId)) return res.status(400).json({ error: 'Invalid post ID' });
+
+  try {
+    const row = await dbGet(`${POST_SELECT_SQL} WHERE p.id = ?`, [postId]);
+    if (!row) return res.status(404).json({ error: 'Post not found' });
+
+    const isOwner = req.creator && row.creator_id === req.creator.id;
+    if (!row.is_showcase && !isOwner) {
+      return res.status(403).json({ error: 'You do not have access to this story' });
+    }
+
+    if (req.query.increment_view === '1') {
+      await dbRun('UPDATE posts SET views = views + 1 WHERE id = ?', [postId]);
+      row.views = Number(row.views || 0) + 1;
+    }
+
+    const post = formatPost(row);
+    post.can_edit = Boolean(isOwner);
+    return res.json(post);
+  } catch (err) {
+    console.error('Get post error:', err);
+    return res.status(500).json({ error: 'Failed to load post' });
+  }
+});
+
+app.post('/api/posts', authenticateCreator, async (req, res) => {
+  const {
+    title,
+    content,
+    category,
+    user_id,
+    custom_username,
+    is_anonymous,
+    custom_time,
+    region,
+    user_title,
+    user_identity,
+    user_rank,
+    images,
+    views,
+    likes,
+    custom_replies_count,
+    is_pinned,
+    sort_order,
+    is_showcase,
+    lang,
+    replies,
   } = req.body;
 
-  const updates = [];
-  const values = [];
-
-  if (content !== undefined) updates.push('content = ?'), values.push(content);
-  if (user_id !== undefined) updates.push('user_id = ?'), values.push(user_id);
-  if (is_anonymous !== undefined) updates.push('is_anonymous = ?'), values.push(is_anonymous ? 1 : 0);
-  if (custom_time !== undefined) updates.push('custom_time = ?'), values.push(custom_time);
-  if (region !== undefined) updates.push('region = ?'), values.push(region);
-  if (user_title !== undefined) updates.push('user_title = ?'), values.push(user_title);
-  if (user_identity !== undefined) updates.push('user_identity = ?'), values.push(user_identity);
-  if (user_rank !== undefined) updates.push('user_rank = ?'), values.push(user_rank);
-  if (floor_number !== undefined) updates.push('floor_number = ?'), values.push(floor_number);
-  if (parent_reply_id !== undefined) updates.push('parent_reply_id = ?'), values.push(parent_reply_id || null);
-  if (images !== undefined) updates.push('images = ?'), values.push(JSON.stringify(images));
-  if (likes !== undefined) updates.push('likes = ?'), values.push(likes);
-  if (sort_order !== undefined) updates.push('sort_order = ?'), values.push(sort_order);
-
-  if (updates.length === 0) {
-    return res.status(400).json({ error: '没有要更新的内容' });
+  if (!title || !String(title).trim()) {
+    return res.status(400).json({ error: 'Title is required' });
   }
 
-  values.push(replyId);
+  try {
+    const isAnon = Boolean(is_anonymous);
+    const speakerId = await resolveOrCreateSpeakerId(req.creator.id, user_id, custom_username, isAnon);
+    const showcaseFlag = req.creator.is_admin && is_showcase ? 1 : 0;
+    const threadLang = lang === 'en' ? 'en' : 'zh';
 
-  db.run(`UPDATE replies SET ${updates.join(', ')} WHERE id = ?`, values, function(err) {
-    if (err) {
-      return res.status(500).json({ error: '更新回复失败' });
-    }
+    const result = await dbRun(
+      `INSERT INTO posts (
+        creator_id, user_id, title, content, category, images, is_anonymous,
+        custom_time, region, user_title, user_identity, user_rank,
+        views, likes, sort_order, is_pinned, custom_replies_count, is_showcase, lang
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        req.creator.id,
+        speakerId,
+        String(title).trim(),
+        content || '<p></p>',
+        category || 'plaza_chat_daily',
+        JSON.stringify(Array.isArray(images) ? images : []),
+        isAnon ? 1 : 0,
+        custom_time || null,
+        region || '',
+        user_title || '',
+        user_identity || '',
+        user_rank || '',
+        Number(views || 0),
+        Number(likes || 0),
+        Number(sort_order || 0),
+        is_pinned ? 1 : 0,
+        custom_replies_count === '' || custom_replies_count === undefined ? null : Number(custom_replies_count),
+        showcaseFlag,
+        threadLang,
+      ]
+    );
 
-    db.get(`
-      SELECT r.*,
-      CASE WHEN r.is_anonymous = 1 THEN '匿名用户' ELSE u.username END as username,
-      CASE WHEN r.is_anonymous = 1 THEN 'avatars/default-avatar.png' ELSE u.avatar END as avatar,
-      CASE WHEN r.is_anonymous = 1 THEN 1 ELSE u.rank END as rank,
-      CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(r.user_title, CASE WHEN u.identity = '英雄' THEN '' ELSE u.title END, '') END as title,
-      CASE WHEN r.is_anonymous = 1 THEN '' ELSE COALESCE(r.user_identity, CASE WHEN u.identity = '英雄' THEN '' ELSE u.identity END, '') END as identity,
-      r.parent_reply_id,
-      parent.floor_number as parent_floor_number,
-      CASE WHEN parent.is_anonymous = 1 THEN '匿名用户' ELSE parent_user.username END as parent_username,
-      parent.content as parent_content
-      FROM replies r
-      LEFT JOIN users u ON r.user_id = u.id
-      LEFT JOIN replies parent ON r.parent_reply_id = parent.id
-      LEFT JOIN users parent_user ON parent.user_id = parent_user.id
-      WHERE r.id = ?
-    `, [replyId], (err, reply) => {
-      if (err) {
-        return res.status(500).json({ error: '获取回复失败' });
+    const newPostId = result.lastID;
+
+    // Optionally insert initial replies (useful for importing sandbox/JSON drafts to cloud)
+    if (Array.isArray(replies) && replies.length > 0) {
+      const tempIdToRealId = new Map();
+      for (let idx = 0; idx < replies.length; idx++) {
+        const r = replies[idx];
+        const rAnon = Boolean(r.is_anonymous);
+        const rSpeakerId = await resolveOrCreateSpeakerId(req.creator.id, r.user_id, r.custom_username, rAnon);
+        const parentId = r.parent_reply_id ? tempIdToRealId.get(String(r.parent_reply_id)) || null : null;
+        const rRes = await dbRun(
+          `INSERT INTO replies (
+            post_id, user_id, content, images, is_anonymous, custom_time, region,
+            user_title, user_identity, user_rank, floor_number, parent_reply_id, likes, sort_order
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            newPostId,
+            rSpeakerId,
+            r.content || '',
+            JSON.stringify(Array.isArray(r.images) ? r.images : []),
+            rAnon ? 1 : 0,
+            r.custom_time || null,
+            r.region || '',
+            r.user_title || '',
+            r.user_identity || '',
+            r.user_rank || '',
+            r.floor_number ?? idx + 1,
+            parentId,
+            Number(r.likes || 0),
+            idx,
+          ]
+        );
+        if (r.id !== undefined && r.id !== null) tempIdToRealId.set(String(r.id), rRes.lastID);
       }
-      res.json({
-        ...reply,
-        images: JSON.parse(reply.images || '[]')
-      });
-    });
-  });
-});
-
-// 删除回复
-app.delete('/api/replies/:id', authenticateToken, (req, res) => {
-  const replyId = req.params.id;
-
-  db.run('DELETE FROM replies WHERE id = ?', [replyId], function(err) {
-    if (err) {
-      return res.status(500).json({ error: '删除回复失败' });
     }
-    res.json({ success: true });
-  });
-});
 
-// 点赞帖子
-app.post('/api/posts/:id/like', optionalAuth, async (req, res) => {
-  const postId = req.params.id;
-  const userId = req.user ? req.user.id : null;
-
-  if (!userId) {
-    return res.status(401).json({ error: '需要登录才能点赞' });
+    const row = await dbGet(`${POST_SELECT_SQL} WHERE p.id = ?`, [newPostId]);
+    const post = formatPost(row);
+    post.can_edit = true;
+    const savedReplies = await fetchPostReplies(newPostId);
+    return res.status(201).json({ ...post, replies: savedReplies });
+  } catch (err) {
+    console.error('Create post error:', err);
+    return res.status(500).json({ error: 'Failed to create post' });
   }
+});
 
-  db.run('INSERT OR IGNORE INTO likes (post_id, user_id) VALUES (?, ?)', 
-    [postId, userId], function(err) {
-    if (err) {
-      return res.status(500).json({ error: '点赞失败' });
+// Atomic Studio Save (updates OP, creates/updates/deletes/reorders replies, auto-creates custom speakers)
+app.put('/api/posts/:id/studio-save', authenticateCreator, async (req, res) => {
+  const postId = Number(req.params.id);
+  const { post: postPayload, replies: repliesPayload } = req.body;
+
+  try {
+    const existing = await dbGet('SELECT * FROM posts WHERE id = ?', [postId]);
+    if (!existing) return res.status(404).json({ error: 'Post not found' });
+    if (existing.creator_id !== req.creator.id) {
+      return res.status(403).json({ error: 'You do not own this story' });
     }
 
-    if (this.changes > 0) {
-      db.run('UPDATE posts SET likes = likes + 1 WHERE id = ?', [postId]);
-      res.json({ liked: true });
-    } else {
-      db.run('DELETE FROM likes WHERE post_id = ? AND user_id = ?', [postId, userId], (err) => {
-        if (err) {
-          return res.status(500).json({ error: '取消点赞失败' });
+    if (postPayload) {
+      const isAnon = Boolean(postPayload.is_anonymous);
+      const speakerId = await resolveOrCreateSpeakerId(
+        req.creator.id,
+        postPayload.user_id,
+        postPayload.custom_username,
+        isAnon
+      );
+      const showcaseFlag = req.creator.is_admin && postPayload.is_showcase !== undefined
+        ? (postPayload.is_showcase ? 1 : 0)
+        : existing.is_showcase;
+      const threadLang = postPayload.lang === 'en' || postPayload.lang === 'zh' ? postPayload.lang : existing.lang;
+
+      await dbRun(
+        `UPDATE posts SET
+          user_id = ?, title = ?, content = ?, category = ?, images = ?, is_anonymous = ?,
+          custom_time = ?, region = ?, user_title = ?, user_identity = ?, user_rank = ?,
+          views = ?, likes = ?, is_pinned = ?, custom_replies_count = ?, is_showcase = ?, lang = ?,
+          updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [
+          speakerId,
+          String(postPayload.title ?? existing.title).trim(),
+          postPayload.content ?? existing.content,
+          postPayload.category ?? existing.category,
+          JSON.stringify(Array.isArray(postPayload.images) ? postPayload.images : parseJsonArray(existing.images)),
+          isAnon ? 1 : 0,
+          postPayload.custom_time || null,
+          postPayload.region || '',
+          postPayload.user_title || '',
+          postPayload.user_identity || '',
+          postPayload.user_rank || '',
+          Number(postPayload.views ?? existing.views ?? 0),
+          Number(postPayload.likes ?? existing.likes ?? 0),
+          postPayload.is_pinned ? 1 : 0,
+          postPayload.custom_replies_count === '' || postPayload.custom_replies_count === null || postPayload.custom_replies_count === undefined
+            ? null
+            : Number(postPayload.custom_replies_count),
+          showcaseFlag,
+          threadLang,
+          postId,
+        ]
+      );
+    }
+
+    if (Array.isArray(repliesPayload)) {
+      const existingRows = await dbAll('SELECT id FROM replies WHERE post_id = ?', [postId]);
+      const existingIds = new Set(existingRows.map((r) => r.id));
+      const keptIds = new Set();
+      const idMap = new Map();
+
+      // First pass: update existing or insert new replies
+      for (let idx = 0; idx < repliesPayload.length; idx++) {
+        const r = repliesPayload[idx];
+        const numericId = Number(r.id);
+        const rAnon = Boolean(r.is_anonymous);
+        const rSpeakerId = await resolveOrCreateSpeakerId(req.creator.id, r.user_id, r.custom_username, rAnon);
+        const floorNumber = r.floor_number ?? idx + 1;
+        const imagesJson = JSON.stringify(Array.isArray(r.images) ? r.images : []);
+
+        if (Number.isInteger(numericId) && existingIds.has(numericId)) {
+          await dbRun(
+            `UPDATE replies SET
+              user_id = ?, content = ?, images = ?, is_anonymous = ?,
+              custom_time = ?, region = ?, user_title = ?, user_identity = ?, user_rank = ?,
+              floor_number = ?, likes = ?, sort_order = ?
+             WHERE id = ? AND post_id = ?`,
+            [
+              rSpeakerId,
+              r.content || '',
+              imagesJson,
+              rAnon ? 1 : 0,
+              r.custom_time || null,
+              r.region || '',
+              r.user_title || '',
+              r.user_identity || '',
+              r.user_rank || '',
+              floorNumber,
+              Number(r.likes || 0),
+              idx,
+              numericId,
+              postId,
+            ]
+          );
+          keptIds.add(numericId);
+          idMap.set(String(r.id), numericId);
+        } else {
+          const inserted = await dbRun(
+            `INSERT INTO replies (
+              post_id, user_id, content, images, is_anonymous, custom_time, region,
+              user_title, user_identity, user_rank, floor_number, parent_reply_id, likes, sort_order
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`,
+            [
+              postId,
+              rSpeakerId,
+              r.content || '',
+              imagesJson,
+              rAnon ? 1 : 0,
+              r.custom_time || null,
+              r.region || '',
+              r.user_title || '',
+              r.user_identity || '',
+              r.user_rank || '',
+              floorNumber,
+              Number(r.likes || 0),
+              idx,
+            ]
+          );
+          keptIds.add(inserted.lastID);
+          if (r.id !== undefined && r.id !== null) idMap.set(String(r.id), inserted.lastID);
         }
-        db.run('UPDATE posts SET likes = likes - 1 WHERE id = ?', [postId]);
-        res.json({ liked: false });
-      });
+      }
+
+      // Second pass: resolve parent_reply_id references across existing and newly inserted replies
+      for (const r of repliesPayload) {
+        const realId = idMap.get(String(r.id));
+        if (!realId) continue;
+        let resolvedParent = null;
+        if (r.parent_reply_id !== undefined && r.parent_reply_id !== null && r.parent_reply_id !== '') {
+          resolvedParent = idMap.get(String(r.parent_reply_id)) || null;
+        }
+        await dbRun('UPDATE replies SET parent_reply_id = ? WHERE id = ? AND post_id = ?', [
+          resolvedParent,
+          realId,
+          postId,
+        ]);
+      }
+
+      // Third pass: delete removed replies
+      for (const oldId of existingIds) {
+        if (!keptIds.has(oldId)) {
+          await dbRun('DELETE FROM replies WHERE id = ? AND post_id = ?', [oldId, postId]);
+        }
+      }
     }
-  });
-});
 
-// 检查用户是否已点赞
-app.get('/api/posts/:id/like', optionalAuth, (req, res) => {
-  const postId = req.params.id;
-  const userId = req.user ? req.user.id : null;
-
-  if (!userId) {
-    return res.json({ liked: false });
-  }
-
-  db.get('SELECT * FROM likes WHERE post_id = ? AND user_id = ?', 
-    [postId, userId], (err, like) => {
-    if (err) {
-      return res.status(500).json({ error: '检查点赞状态失败' });
-    }
-    res.json({ liked: !!like });
-  });
-});
-
-// 批量更新回复排序（编辑模式拖拽）
-app.put('/api/posts/:id/replies/order', authenticateToken, (req, res) => {
-  const postId = req.params.id;
-  const { replyOrders } = req.body; // [{id: 1, sort_order: 0}, {id: 2, sort_order: 1}]
-
-  if (!Array.isArray(replyOrders)) {
-    return res.status(400).json({ error: '无效的排序数据' });
-  }
-
-  const updates = replyOrders.map(({ id, sort_order }) => {
-    return new Promise((resolve, reject) => {
-      db.run('UPDATE replies SET sort_order = ? WHERE id = ? AND post_id = ?', 
-        [sort_order, id, postId], (err) => {
-        if (err) reject(err);
-        else resolve();
-      });
+    const updatedPostRow = await dbGet(`${POST_SELECT_SQL} WHERE p.id = ?`, [postId]);
+    const updatedPost = formatPost(updatedPostRow);
+    updatedPost.can_edit = true;
+    const updatedReplies = await fetchPostReplies(postId);
+    const charRows = await dbAll(
+      'SELECT * FROM characters WHERE is_builtin = 1 OR creator_id = ? ORDER BY is_builtin ASC, name ASC',
+      [req.creator.id]
+    );
+    return res.json({
+      post: updatedPost,
+      replies: updatedReplies,
+      characters: charRows.map(formatCharacter),
     });
-  });
-
-  Promise.all(updates)
-    .then(() => res.json({ success: true }))
-    .catch(err => res.status(500).json({ error: '更新排序失败' }));
+  } catch (err) {
+    console.error('Studio save error:', err);
+    return res.status(500).json({ error: 'Failed to save changes' });
+  }
 });
 
-// 获取板块列表（返回主板块和子板块结构）
+app.put('/api/posts/:id', authenticateCreator, async (req, res) => {
+  const postId = Number(req.params.id);
+  try {
+    const existing = await dbGet('SELECT * FROM posts WHERE id = ?', [postId]);
+    if (!existing) return res.status(404).json({ error: 'Post not found' });
+    if (existing.creator_id !== req.creator.id) {
+      return res.status(403).json({ error: 'You do not own this story' });
+    }
+
+    const updates = [];
+    const values = [];
+    const b = req.body;
+
+    if (b.title !== undefined) { updates.push('title = ?'); values.push(String(b.title).trim()); }
+    if (b.content !== undefined) { updates.push('content = ?'); values.push(b.content); }
+    if (b.category !== undefined) { updates.push('category = ?'); values.push(b.category); }
+    if (b.user_id !== undefined || b.custom_username !== undefined || b.is_anonymous !== undefined) {
+      const isAnon = b.is_anonymous !== undefined ? Boolean(b.is_anonymous) : Boolean(existing.is_anonymous);
+      const speakerId = await resolveOrCreateSpeakerId(req.creator.id, b.user_id ?? existing.user_id, b.custom_username, isAnon);
+      updates.push('user_id = ?'); values.push(speakerId);
+      updates.push('is_anonymous = ?'); values.push(isAnon ? 1 : 0);
+    }
+    if (b.custom_time !== undefined) { updates.push('custom_time = ?'); values.push(b.custom_time || null); }
+    if (b.region !== undefined) { updates.push('region = ?'); values.push(b.region || ''); }
+    if (b.user_title !== undefined) { updates.push('user_title = ?'); values.push(b.user_title || ''); }
+    if (b.user_identity !== undefined) { updates.push('user_identity = ?'); values.push(b.user_identity || ''); }
+    if (b.user_rank !== undefined) { updates.push('user_rank = ?'); values.push(b.user_rank || ''); }
+    if (b.images !== undefined) { updates.push('images = ?'); values.push(JSON.stringify(Array.isArray(b.images) ? b.images : [])); }
+    if (b.views !== undefined) { updates.push('views = ?'); values.push(Number(b.views || 0)); }
+    if (b.likes !== undefined) { updates.push('likes = ?'); values.push(Number(b.likes || 0)); }
+    if (b.is_pinned !== undefined) { updates.push('is_pinned = ?'); values.push(b.is_pinned ? 1 : 0); }
+    if (b.sort_order !== undefined) { updates.push('sort_order = ?'); values.push(Number(b.sort_order || 0)); }
+    if (b.lang === 'en' || b.lang === 'zh') { updates.push('lang = ?'); values.push(b.lang); }
+    if (req.creator.is_admin && b.is_showcase !== undefined) { updates.push('is_showcase = ?'); values.push(b.is_showcase ? 1 : 0); }
+    if (b.custom_replies_count !== undefined) {
+      if (b.custom_replies_count === null || b.custom_replies_count === '') {
+        updates.push('custom_replies_count = NULL');
+      } else {
+        updates.push('custom_replies_count = ?');
+        values.push(Number(b.custom_replies_count) || 0);
+      }
+    }
+
+    if (updates.length === 0) {
+      return res.status(400).json({ error: 'No fields to update' });
+    }
+    updates.push('updated_at = CURRENT_TIMESTAMP');
+    values.push(postId);
+
+    await dbRun(`UPDATE posts SET ${updates.join(', ')} WHERE id = ?`, values);
+    const updatedRow = await dbGet(`${POST_SELECT_SQL} WHERE p.id = ?`, [postId]);
+    const post = formatPost(updatedRow);
+    post.can_edit = true;
+    return res.json(post);
+  } catch (err) {
+    console.error('Update post error:', err);
+    return res.status(500).json({ error: 'Failed to update post' });
+  }
+});
+
+// Safe workspace wipe (replaces broken DELETE /api/posts/all)
+app.delete('/api/workspace/posts', authenticateCreator, async (req, res) => {
+  try {
+    const owned = await dbAll('SELECT id FROM posts WHERE creator_id = ? AND is_showcase = 0', [req.creator.id]);
+    for (const p of owned) {
+      await dbRun('DELETE FROM replies WHERE post_id = ?', [p.id]);
+      await dbRun('DELETE FROM likes WHERE post_id = ?', [p.id]);
+      await dbRun('DELETE FROM posts WHERE id = ?', [p.id]);
+    }
+    return res.json({ success: true, deleted: owned.length });
+  } catch (err) {
+    console.error('Clear workspace error:', err);
+    return res.status(500).json({ error: 'Failed to clear workspace' });
+  }
+});
+
+app.delete('/api/posts/:id', authenticateCreator, async (req, res) => {
+  const postId = Number(req.params.id);
+  if (!Number.isInteger(postId)) return res.status(400).json({ error: 'Invalid post ID' });
+
+  try {
+    const existing = await dbGet('SELECT * FROM posts WHERE id = ?', [postId]);
+    if (!existing) return res.status(404).json({ error: 'Post not found' });
+    if (existing.creator_id !== req.creator.id) {
+      return res.status(403).json({ error: 'You do not own this story' });
+    }
+    await dbRun('DELETE FROM replies WHERE post_id = ?', [postId]);
+    await dbRun('DELETE FROM likes WHERE post_id = ?', [postId]);
+    await dbRun('DELETE FROM posts WHERE id = ?', [postId]);
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('Delete post error:', err);
+    return res.status(500).json({ error: 'Failed to delete post' });
+  }
+});
+
+// ==========================================
+// Replies API
+// ==========================================
+app.get('/api/posts/:id/replies', optionalCreator, async (req, res) => {
+  const postId = Number(req.params.id);
+  if (!Number.isInteger(postId)) return res.status(400).json({ error: 'Invalid post ID' });
+
+  try {
+    const post = await dbGet('SELECT id, creator_id, is_showcase FROM posts WHERE id = ?', [postId]);
+    if (!post) return res.status(404).json({ error: 'Post not found' });
+    const isOwner = req.creator && post.creator_id === req.creator.id;
+    if (!post.is_showcase && !isOwner) {
+      return res.status(403).json({ error: 'You do not have access to this story' });
+    }
+    const replies = await fetchPostReplies(postId);
+    return res.json(replies);
+  } catch (err) {
+    console.error('List replies error:', err);
+    return res.status(500).json({ error: 'Failed to load replies' });
+  }
+});
+
+app.post('/api/posts/:id/replies', authenticateCreator, async (req, res) => {
+  const postId = Number(req.params.id);
+  try {
+    const post = await dbGet('SELECT id, creator_id FROM posts WHERE id = ?', [postId]);
+    if (!post) return res.status(404).json({ error: 'Post not found' });
+    if (post.creator_id !== req.creator.id) {
+      return res.status(403).json({ error: 'You do not own this story' });
+    }
+
+    const b = req.body;
+    const isAnon = Boolean(b.is_anonymous);
+    const speakerId = await resolveOrCreateSpeakerId(req.creator.id, b.user_id, b.custom_username, isAnon);
+
+    let floorNumber = b.floor_number ? Number(b.floor_number) : null;
+    if (!floorNumber) {
+      const maxRow = await dbGet('SELECT COALESCE(MAX(floor_number), 0) AS max_floor FROM replies WHERE post_id = ?', [postId]);
+      floorNumber = Number(maxRow?.max_floor || 0) + 1;
+    }
+
+    const result = await dbRun(
+      `INSERT INTO replies (
+        post_id, user_id, content, images, is_anonymous, custom_time, region,
+        user_title, user_identity, user_rank, floor_number, parent_reply_id, likes, sort_order
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        postId,
+        speakerId,
+        b.content || '',
+        JSON.stringify(Array.isArray(b.images) ? b.images : []),
+        isAnon ? 1 : 0,
+        b.custom_time || null,
+        b.region || '',
+        b.user_title || '',
+        b.user_identity || '',
+        b.user_rank || '',
+        floorNumber,
+        b.parent_reply_id || null,
+        Number(b.likes || 0),
+        b.sort_order ?? floorNumber - 1,
+      ]
+    );
+    const row = await dbGet(`${REPLY_SELECT_SQL} WHERE r.id = ?`, [result.lastID]);
+    return res.status(201).json(formatReply(row, floorNumber));
+  } catch (err) {
+    console.error('Create reply error:', err);
+    return res.status(500).json({ error: 'Failed to create reply' });
+  }
+});
+
+app.put('/api/replies/:id', authenticateCreator, async (req, res) => {
+  const replyId = Number(req.params.id);
+  try {
+    const existing = await dbGet(
+      `SELECT r.*, p.creator_id AS post_creator_id FROM replies r JOIN posts p ON r.post_id = p.id WHERE r.id = ?`,
+      [replyId]
+    );
+    if (!existing) return res.status(404).json({ error: 'Reply not found' });
+    if (existing.post_creator_id !== req.creator.id) {
+      return res.status(403).json({ error: 'You do not own this story' });
+    }
+
+    const b = req.body;
+    const updates = [];
+    const values = [];
+
+    if (b.content !== undefined) { updates.push('content = ?'); values.push(b.content); }
+    if (b.user_id !== undefined || b.custom_username !== undefined || b.is_anonymous !== undefined) {
+      const isAnon = b.is_anonymous !== undefined ? Boolean(b.is_anonymous) : Boolean(existing.is_anonymous);
+      const speakerId = await resolveOrCreateSpeakerId(req.creator.id, b.user_id ?? existing.user_id, b.custom_username, isAnon);
+      updates.push('user_id = ?'); values.push(speakerId);
+      updates.push('is_anonymous = ?'); values.push(isAnon ? 1 : 0);
+    }
+    if (b.custom_time !== undefined) { updates.push('custom_time = ?'); values.push(b.custom_time || null); }
+    if (b.region !== undefined) { updates.push('region = ?'); values.push(b.region || ''); }
+    if (b.user_title !== undefined) { updates.push('user_title = ?'); values.push(b.user_title || ''); }
+    if (b.user_identity !== undefined) { updates.push('user_identity = ?'); values.push(b.user_identity || ''); }
+    if (b.user_rank !== undefined) { updates.push('user_rank = ?'); values.push(b.user_rank || ''); }
+    if (b.floor_number !== undefined) { updates.push('floor_number = ?'); values.push(b.floor_number || null); }
+    if (b.parent_reply_id !== undefined) { updates.push('parent_reply_id = ?'); values.push(b.parent_reply_id || null); }
+    if (b.images !== undefined) { updates.push('images = ?'); values.push(JSON.stringify(Array.isArray(b.images) ? b.images : [])); }
+    if (b.likes !== undefined) { updates.push('likes = ?'); values.push(Number(b.likes || 0)); }
+    if (b.sort_order !== undefined) { updates.push('sort_order = ?'); values.push(Number(b.sort_order || 0)); }
+
+    if (updates.length > 0) {
+      values.push(replyId);
+      await dbRun(`UPDATE replies SET ${updates.join(', ')} WHERE id = ?`, values);
+    }
+    const row = await dbGet(`${REPLY_SELECT_SQL} WHERE r.id = ?`, [replyId]);
+    return res.json(formatReply(row));
+  } catch (err) {
+    console.error('Update reply error:', err);
+    return res.status(500).json({ error: 'Failed to update reply' });
+  }
+});
+
+app.delete('/api/replies/:id', authenticateCreator, async (req, res) => {
+  const replyId = Number(req.params.id);
+  try {
+    const existing = await dbGet(
+      `SELECT r.id, p.creator_id AS post_creator_id FROM replies r JOIN posts p ON r.post_id = p.id WHERE r.id = ?`,
+      [replyId]
+    );
+    if (!existing) return res.status(404).json({ error: 'Reply not found' });
+    if (existing.post_creator_id !== req.creator.id) {
+      return res.status(403).json({ error: 'You do not own this story' });
+    }
+    await dbRun('DELETE FROM replies WHERE id = ?', [replyId]);
+    return res.json({ success: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to delete reply' });
+  }
+});
+
+// ==========================================
+// Metadata Endpoints (Bilingual, zero emojis)
+// ==========================================
+app.get('/api/meta', (req, res) => {
+  res.json({
+    categories: CATEGORIES,
+    regions: REGIONS_DATA,
+    ranks: RANK_NAMES,
+  });
+});
+
 app.get('/api/categories', (req, res) => {
   const mainCategories = {};
-  Object.keys(CATEGORIES).forEach(key => {
+  Object.keys(CATEGORIES).forEach((key) => {
     const cat = CATEGORIES[key];
     if (!cat.parent) {
       mainCategories[key] = {
         ...cat,
-        subcategories: cat.subcategories ? cat.subcategories.map(subKey => ({
+        subcategories: (cat.subcategories || []).map((subKey) => ({
           key: subKey,
-          ...CATEGORIES[subKey]
-        })) : []
+          ...CATEGORIES[subKey],
+        })),
       };
     }
   });
   res.json(mainCategories);
 });
 
-// 获取所有板块（包括子板块）
 app.get('/api/categories/all', (req, res) => {
   res.json(CATEGORIES);
 });
 
-// 获取地区列表
 app.get('/api/regions', (req, res) => {
   res.json(REGIONS);
 });
 
-app.listen(PORT, () => {
-  console.log(`班德尔花园论坛服务器运行在 http://localhost:${PORT}`);
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', service: 'bandle-forest-api' });
 });
+
+// Boot sequence
+initAndMigrateDatabase()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Bandle Forest API listening on http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error('Fatal DB initialization error:', err);
+    process.exit(1);
+  });

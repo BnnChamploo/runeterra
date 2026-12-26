@@ -1,204 +1,310 @@
-import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { MapPin, MessageSquare, Eye, Bookmark, Sparkles, Pin, Plus, FileJson } from 'lucide-react';
 import api from '../utils/api';
 import { formatRuneterraTime } from '../utils/runeterraTime';
 import { getAvatarUrl, createAvatarErrorHandler } from '../utils/avatar';
+import { useLanguage } from '../contexts/LanguageContext';
+import {
+  getCategoryLabel,
+  getCategoryBadgeStyle,
+  getRegionLabel,
+  formatSpeakerName,
+} from '../utils/constants';
+import {
+  FALLBACK_SHOWCASE_POSTS,
+  getSandboxPostsList,
+  parseImportedStoryJson,
+  saveSandboxPost,
+} from '../utils/studioStore';
 
-const Home = () => {
+const Home = ({ creator }) => {
+  const { lang, t } = useLanguage();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const category = searchParams.get('category') || '';
+
+  const [scope, setScope] = useState(() => (creator ? 'workspace' : 'showcase'));
+  const [langFilter, setLangFilter] = useState('all');
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchParams] = useSearchParams();
-  const category = searchParams.get('category') || null; // null表示显示全部帖子
+  const [sandboxDrafts, setSandboxDrafts] = useState([]);
 
   useEffect(() => {
-    fetchPosts();
-  }, [category]);
+    setScope(creator ? 'workspace' : 'showcase');
+  }, [creator]);
 
-  const fetchPosts = async () => {
-    try {
+  useEffect(() => {
+    setSandboxDrafts(getSandboxPostsList());
+  }, [scope, category]);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
       setLoading(true);
-      const response = await api.get('/posts', {
-        params: { category: category || undefined }
-      });
-      setPosts(response.data);
-    } catch (error) {
-      console.error('获取帖子失败:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const [categoryMap, setCategoryMap] = useState({});
-  const [categoryDescMap, setCategoryDescMap] = useState({});
-
-  useEffect(() => {
-    // 使用静态数据或 API
-    const loadCategories = async () => {
       try {
-        const response = await api.get('/categories/all');
-        const data = response.data;
-        const map = {};
-        const descMap = {};
-        Object.keys(data).forEach(key => {
-          map[key] = data[key].name;
-          descMap[key] = data[key].desc || '';
-        });
-        setCategoryMap(map);
-        setCategoryDescMap(descMap);
-      } catch (err) {
-        // 如果 API 失败，使用静态数据
-        const map = {};
-        const descMap = {};
-        Object.keys(CATEGORIES).forEach(key => {
-          map[key] = CATEGORIES[key].name;
-          descMap[key] = CATEGORIES[key].desc || '';
-        });
-        setCategoryMap(map);
-        setCategoryDescMap(descMap);
+        if (scope === 'local') {
+          if (active) setPosts(getSandboxPostsList());
+          return;
+        }
+        const params = { scope };
+        if (category) params.category = category;
+        const res = await api.get('/posts', { params });
+        if (active) setPosts(Array.isArray(res.data) ? res.data : []);
+      } catch {
+        if (active) {
+          if (scope === 'showcase') {
+            setPosts(FALLBACK_SHOWCASE_POSTS);
+          } else {
+            setPosts([]);
+          }
+        }
+      } finally {
+        if (active) setLoading(false);
       }
     };
-    loadCategories();
-  }, []);
+    load();
+    return () => {
+      active = false;
+    };
+  }, [scope, category, creator]);
 
-  const getCategoryName = (category) => {
-    return categoryMap[category] || category;
+  const displayedPosts = useMemo(() => {
+    let list = [...posts];
+    if (category && scope === 'local') {
+      list = list.filter((p) => p.category === category || p.category?.startsWith(`${category}_`));
+    }
+    if (scope === 'showcase' && langFilter !== 'all') {
+      list = list.filter((p) => (p.lang || 'zh') === langFilter);
+    }
+    if (scope === 'showcase' && langFilter === 'all' && lang === 'en') {
+      // Prioritize English showcase threads first for English-locale visitors
+      list.sort((a, b) => {
+        const aEn = a.lang === 'en' ? 1 : 0;
+        const bEn = b.lang === 'en' ? 1 : 0;
+        if (aEn !== bEn) return bEn - aEn;
+        return (b.is_pinned ? 1 : 0) - (a.is_pinned ? 1 : 0);
+      });
+    }
+    return list;
+  }, [posts, category, scope, langFilter, lang]);
+
+  const stripHtml = (html) => {
+    if (!html) return '';
+    return String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   };
 
-  const getCategoryDesc = (category) => {
-    return categoryDescMap[category] || '';
-  };
-
-  // 根据板块获取主板块，用于确定标签颜色
-  const getMainCategory = (category) => {
-    if (!category) return null;
-    if (category.startsWith('plaza_')) return 'plaza';
-    if (category.startsWith('gossip_')) return 'gossip';
-    if (category.startsWith('emotion_')) return 'emotion';
-    if (category.startsWith('life_')) return 'life';
-    if (category === 'plaza') return 'plaza';
-    if (category === 'gossip') return 'gossip';
-    if (category === 'emotion') return 'emotion';
-    if (category === 'life') return 'life';
-    return null;
-  };
-
-  // 根据主板块返回标签颜色类
-  const getCategoryColor = (category) => {
-    const mainCategory = getMainCategory(category);
-    switch (mainCategory) {
-      case 'plaza':
-        return 'bg-runeterra-purple/30 text-runeterra-purple';
-      case 'gossip':
-        return 'bg-orange-500/30 text-orange-400';
-      case 'emotion':
-        return 'bg-pink-500/30 text-pink-400';
-      case 'life':
-        return 'bg-green-500/30 text-green-400';
-      default:
-        return 'bg-runeterra-purple/30 text-runeterra-purple';
+  const handleImportJson = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const { post, replies } = await parseImportedStoryJson(file);
+      if (creator) {
+        const res = await api.post('/posts', { ...post, replies });
+        navigate(`/post/${res.data.id}`);
+      } else {
+        const saved = saveSandboxPost({ ...post, id: `local_${Date.now()}` }, replies);
+        navigate(`/post/${saved.id}`);
+      }
+    } catch (err) {
+      alert(err.message || 'Import failed');
     }
   };
 
-  // 去除HTML标签，只显示纯文本预览
-  const stripHtml = (html) => {
-    if (!html) return '';
-    const tmp = document.createElement('DIV');
-    tmp.innerHTML = html;
-    return tmp.textContent || tmp.innerText || '';
-  };
-
-  if (loading) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="text-center text-runeterra-gold">加载中...</div>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-7xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 md:py-8">
-        <div className="mb-6">
-        <h1 className="text-3xl font-bold text-runeterra-gold mb-2">
-          {category ? getCategoryName(category) : '最新帖子'}
-        </h1>
-        <p className="theme-text-secondary">
-          {category ? (() => {
-            // 特定板块使用描述作为欢迎词
-            const specialCategories = ['gossip_fan', 'gossip_bomb', 'plaza_summoner_academic', 'gossip_star', 'gossip_melon'];
-            if (specialCategories.includes(category)) {
-              const desc = getCategoryDesc(category);
-              return desc || `欢迎来到${getCategoryName(category)}，分享你在符文大陆的见闻`;
-            }
-            return `欢迎来到${getCategoryName(category)}，分享你在符文大陆的见闻`;
-          })() : '欢迎来到班德尔密林，分享你在符文大陆的见闻'}
-        </p>
+    <div className="max-w-5xl mx-auto px-3 sm:px-5 py-6 sm:py-8 space-y-5">
+      {/* Header row */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold font-display theme-accent">
+            {category ? getCategoryLabel(category, lang) : scope === 'showcase' ? t('showcase') : scope === 'local' ? t('localSandbox') : t('myStories')}
+          </h1>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border theme-border p-0.5 bg-[var(--bg-elevated)]">
+            {creator && (
+              <button
+                type="button"
+                onClick={() => setScope('workspace')}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  scope === 'workspace' ? 'theme-btn-primary' : 'theme-text-secondary hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {t('myStories')}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setScope('showcase')}
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                scope === 'showcase' ? 'theme-btn-primary' : 'theme-text-secondary hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {t('showcase')}
+            </button>
+            {(sandboxDrafts.length > 0 || !creator) && (
+              <button
+                type="button"
+                onClick={() => setScope('local')}
+                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                  scope === 'local' ? 'theme-btn-primary' : 'theme-text-secondary hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {t('localSandbox')}{sandboxDrafts.length > 0 ? ` (${sandboxDrafts.length})` : ''}
+              </button>
+            )}
+          </div>
+
+          <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium theme-btn-ghost cursor-pointer">
+            <FileJson className="w-3.5 h-3.5" />
+            <span>{t('importJson')}</span>
+            <input type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
+          </label>
+        </div>
       </div>
 
-      <div className="space-y-3 md:space-y-4">
-        {posts.length === 0 ? (
-          <div className="text-center py-8 md:py-12 theme-card rounded-lg border border-runeterra-gold/20">
-            <p className="theme-text-secondary text-base md:text-lg">暂无帖子，成为第一个发帖的人吧！</p>
-          </div>
-        ) : (
-          posts.map(post => (
-            <Link
-              key={post.id}
-              to={`/post/${post.id}`}
-              className="block theme-card rounded-lg p-4 md:p-6 transition-colors border border-runeterra-gold/20 hover:border-runeterra-gold/40"
+      {/* Language filter for Showcase */}
+      {scope === 'showcase' && (
+        <div className="flex items-center gap-1.5">
+          {[
+            { id: 'all', label: t('allLangs') },
+            { id: 'en', label: 'English' },
+            { id: 'zh', label: '中文' },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setLangFilter(opt.id)}
+              className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                langFilter === opt.id
+                  ? 'bg-[var(--bg-accent-soft)] theme-accent-strong border border-[var(--border-strong)]'
+                  : 'theme-text-secondary border theme-border hover:text-[var(--text-primary)]'
+              }`}
             >
-              <div className="flex-1">
+              {opt.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Feed */}
+      {loading ? (
+        <div className="py-16 text-center text-sm theme-accent">Loading...</div>
+      ) : displayedPosts.length === 0 ? (
+        <div className="theme-card rounded-2xl border py-16 text-center space-y-4">
+          <p className="text-sm theme-text-secondary">{t('emptyFeed')}</p>
+          <Link
+            to="/studio/new"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold theme-btn-primary"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t('startFirst')}</span>
+          </Link>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {displayedPosts.map((post) => {
+            const speakerName = formatSpeakerName(
+              post.display_username || post.username,
+              post.display_en_name,
+              lang,
+              post.is_anonymous
+            );
+            const avatarUrl = getAvatarUrl(post.is_anonymous ? '' : post.display_avatar || post.avatar, speakerName);
+            const regionLabel = getRegionLabel(post.region, lang);
+
+            return (
+              <Link
+                key={post.id}
+                to={`/post/${post.id}`}
+                className="block rounded-xl border p-4 sm:p-5 theme-card-interactive"
+              >
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  {post.is_pinned === 1 && (
-                    <span className="px-2 py-1 bg-runeterra-gold text-runeterra-dark rounded text-xs font-bold flex-shrink-0 whitespace-nowrap">
-                      置顶
+                  {post.is_pinned && (
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-[var(--accent-gold)] text-[var(--accent-gold-contrast)]">
+                      <Pin className="w-3 h-3" />
+                      {t('pinnedBadge')}
                     </span>
                   )}
-                  <span className={`px-2 md:px-3 py-1 rounded text-xs md:text-sm flex-shrink-0 whitespace-nowrap ${getCategoryColor(post.category)}`}>
-                    {getCategoryName(post.category)}
+                  <span
+                    className="px-2 py-0.5 rounded text-[11px] font-medium"
+                    style={getCategoryBadgeStyle(post.category)}
+                  >
+                    {getCategoryLabel(post.category, lang)}
                   </span>
-                  <h2 className="text-base md:text-xl font-semibold theme-text-primary min-w-0 break-words flex-1">{post.title}</h2>
+                  {post.is_showcase && (
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-[var(--bg-teal-soft)] theme-teal">
+                      <Sparkles className="w-3 h-3" />
+                      {t('showcaseBadge')}
+                    </span>
+                  )}
+                  {post.is_sandbox && (
+                    <span className="px-1.5 py-0.5 rounded text-[11px] font-medium border theme-border theme-text-secondary">
+                      {t('sandboxBadge')}
+                    </span>
+                  )}
                 </div>
-                <p className="theme-text-secondary mb-3 md:mb-4 line-clamp-2 text-sm md:text-base">{stripHtml(post.content)}</p>
-                <div className="flex flex-wrap items-center gap-2 md:gap-4 text-xs md:text-sm theme-text-muted">
-                  <div className="flex items-center space-x-2">
-                    <div className="relative w-5 h-5 md:w-6 md:h-6">
+
+                <h2 className="text-base sm:text-lg font-semibold theme-text-primary leading-snug mb-1.5">
+                  {post.title}
+                </h2>
+                <p className="text-sm theme-text-secondary line-clamp-2 mb-3.5">
+                  {stripHtml(post.content)}
+                </p>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs theme-text-muted">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="relative w-5 h-5 shrink-0">
                       <img
-                        src={getAvatarUrl(post.avatar, post.username)}
-                        alt={post.username}
-                        className="w-5 h-5 md:w-6 md:h-6 rounded-full border border-runeterra-gold theme-avatar-bg object-cover"
-                        onError={createAvatarErrorHandler(post.username, getAvatarUrl(post.avatar, post.username))}
+                        src={avatarUrl}
+                        alt={speakerName}
+                        className="w-5 h-5 rounded-full object-cover border border-[var(--accent-gold)]"
+                        onError={createAvatarErrorHandler(speakerName, avatarUrl)}
                       />
-                      <div className="absolute inset-0 w-5 h-5 md:w-6 md:h-6 rounded-full border border-runeterra-gold theme-avatar-bg flex items-center justify-center text-runeterra-gold text-xs font-bold" style={{ display: 'none' }}>
-                        {post.username?.[0]?.toUpperCase() || '?'}
+                      <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[9px] font-bold theme-accent">
+                        {(speakerName || '?')[0].toUpperCase()}
                       </div>
                     </div>
-                    <span className="text-runeterra-gold">{post.username || '匿名用户'}</span>
-                    {!post.is_anonymous && post.user_title && (
-                      <span className="text-xs bg-runeterra-purple/30 text-runeterra-purple px-1 py-0.5 rounded">
-                        {post.user_title}
+                    <span className="font-medium theme-accent truncate">{speakerName}</span>
+                    {!post.is_anonymous && post.display_title && (
+                      <span className="hidden sm:inline px-1.5 py-0.5 rounded text-[10px] bg-[var(--bg-teal-soft)] theme-teal">
+                        {post.display_title}
                       </span>
                     )}
-                    {!post.is_anonymous && post.identity && (
-                      <span className="text-xs bg-runeterra-blue/30 text-runeterra-blue px-1 py-0.5 rounded">
-                        {post.identity}
+                    <span className="hidden sm:inline">·</span>
+                    <span className="whitespace-nowrap">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
+                    {regionLabel && (
+                      <span className="hidden md:inline-flex items-center gap-0.5 whitespace-nowrap">
+                        <MapPin className="w-3 h-3" />
+                        {regionLabel}
                       </span>
                     )}
-                    <span className="text-xs text-runeterra-gold">{post.rank || '坚韧黑铁'}</span>
                   </div>
-                  <span className="hidden sm:inline">•</span>
-                  <span className="whitespace-nowrap">{formatRuneterraTime(post.created_at, post.custom_time)}</span>
-                  {post.region && <><span className="hidden sm:inline">•</span><span className="whitespace-nowrap">📍 {post.region}</span></>}
-                  <span className="hidden sm:inline">•</span>
-                  <span className="whitespace-nowrap">💬 {post.replies_count || 0}</span>
+
+                  <div className="flex items-center gap-3.5 shrink-0">
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="w-3.5 h-3.5" />
+                      {post.views || 0}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      {post.replies_count ?? (post.replies?.length || 0)}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Bookmark className="w-3.5 h-3.5" />
+                      {post.likes || 0}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          ))
-        )}
-      </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
 
 export default Home;
-
