@@ -1,4 +1,4 @@
-import { MapPin, Eye, MessageSquare, Bookmark, CornerDownRight, ThumbsUp } from 'lucide-react';
+import { Eye, MessageSquare, Bookmark, CornerDownRight, ThumbsUp } from 'lucide-react';
 import { formatRuneterraTime } from '../utils/runeterraTime';
 import { getAvatarUrl, createAvatarErrorHandler } from '../utils/avatar';
 import { highlightMentionsSimple } from '../utils/highlightMentions';
@@ -91,7 +91,7 @@ const ForumThreadRenderer = ({
         style={{ backgroundColor: 'var(--bg-nav)', borderColor: '#C9AA71' }}
       >
         <div className="flex items-center gap-2 min-w-0">
-          <span className="font-bold tracking-tight text-[#C9AA71] whitespace-nowrap shrink-0">
+          <span className={`font-bold text-[#C9AA71] whitespace-nowrap shrink-0 ${isEn ? 'brand-font-en tracking-[0.08em]' : 'brand-font-zh tracking-[0.06em]'}`}>
             {isEn ? 'Bandle Forest' : '班德尔密林'}
           </span>
           <span className="theme-text-muted shrink-0">/</span>
@@ -152,13 +152,15 @@ const ForumThreadRenderer = ({
                 {opIdentity && <span className="badge-pill badge-identity">{opIdentity}</span>}
                 <span className="text-[11px] theme-text-muted leading-5 whitespace-nowrap shrink-0">{opRank}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 mt-1 text-[11px] theme-text-muted">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-[11px] leading-none theme-text-muted">
                 <span className="whitespace-nowrap shrink-0">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
                 {opRegion && (
-                  <span className="inline-flex items-center gap-0.5 whitespace-nowrap shrink-0">
-                    <MapPin className="w-3 h-3 shrink-0" />
-                    <span>{opRegion}</span>
-                  </span>
+                  <>
+                    <span className="opacity-60 shrink-0" aria-hidden="true">·</span>
+                    <span className="whitespace-nowrap shrink-0">
+                      {isEn ? `IP: ${opRegion}` : `IP ${opRegion}`}
+                    </span>
+                  </>
                 )}
               </div>
             </div>
@@ -296,15 +298,17 @@ const ForumThreadRenderer = ({
                     )}
 
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] theme-text-muted">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 leading-none">
                         <span className="whitespace-nowrap shrink-0">
                           {formatRuneterraTime(reply.created_at, reply.custom_time, lang)}
                         </span>
                         {rRegion && (
-                          <span className="inline-flex items-center gap-0.5 whitespace-nowrap shrink-0">
-                            <MapPin className="w-3 h-3 shrink-0" />
-                            <span>{rRegion}</span>
-                          </span>
+                          <>
+                            <span className="opacity-60 shrink-0" aria-hidden="true">·</span>
+                            <span className="whitespace-nowrap shrink-0">
+                              {isEn ? `IP: ${rRegion}` : `IP ${rRegion}`}
+                            </span>
+                          </>
                         )}
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
@@ -336,7 +340,7 @@ const ForumThreadRenderer = ({
           className="px-4 py-2 border-t flex items-center justify-between gap-2 text-[10px] theme-text-muted"
           style={{ backgroundColor: 'var(--bg-nav)', borderColor: 'var(--border-subtle)' }}
         >
-          <span className="theme-accent font-semibold whitespace-nowrap shrink-0">
+          <span className={`theme-accent font-semibold whitespace-nowrap shrink-0 ${isEn ? 'brand-font-en tracking-[0.08em]' : 'brand-font-zh tracking-[0.06em]'}`}>
             {isEn ? 'Bandle Forest' : '班德尔密林'}
           </span>
           <span className="whitespace-nowrap shrink-0">bnnchamploo.github.io/runeterra</span>

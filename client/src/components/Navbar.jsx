@@ -16,7 +16,7 @@ import {
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CATEGORIES, MAIN_BOARD_KEYS, getCategoryLabel } from '../utils/constants';
-import { BoardIcon } from './BoardIcon';
+import { BoardIcon, BrandWordmark } from './BoardIcon';
 
 const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
   const location = useLocation();
@@ -76,19 +76,14 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
           <button
             type="button"
             onClick={() => setShowMobileMenu((v) => !v)}
-            className="lg:hidden p-1.5 rounded-md theme-btn-ghost"
+            className="lg:hidden p-1.5 rounded-lg theme-nav-util"
             aria-label="Menu"
           >
             {showMobileMenu ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
-          <Link to="/" onClick={handleBrandClick} className="flex items-baseline gap-2 shrink-0">
-            <span className="text-lg sm:text-2xl font-bold tracking-tight text-[#C9AA71]">
-              {t('brandName')}
-            </span>
-            <span className="hidden xl:inline text-xs theme-text-muted">
-              {t('brandSub')}
-            </span>
+          <Link to="/" onClick={handleBrandClick} className="group flex items-center shrink-0 py-0.5">
+            <BrandWordmark lang={lang} />
           </Link>
 
           {/* Desktop board dropdowns */}
@@ -105,8 +100,10 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
                 >
                   <Link
                     to={`/?category=${boardKey}`}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-                      active ? 'theme-accent-strong bg-[var(--bg-accent-soft)]' : 'theme-text-secondary hover:text-[var(--text-primary)]'
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                      active
+                        ? 'theme-accent-strong bg-[var(--bg-accent-soft)]'
+                        : 'theme-text-secondary hover:bg-[var(--bg-accent-soft)] hover:text-[var(--accent-gold-strong)]'
                     }`}
                   >
                     <BoardIcon iconKey={board.icon} className="w-3.5 h-3.5" />
@@ -146,49 +143,53 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
 
         {/* Right: Utilities + Studio Action + Auth */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onOpenCast}
-            className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm theme-btn-ghost"
-            title={t('cast')}
-          >
-            <Users className="w-4 h-4" strokeWidth={1.75} />
-            <span className="hidden md:inline">{t('cast')}</span>
-          </button>
+          <div className="flex items-center gap-0.5 sm:gap-1">
+            <button
+              type="button"
+              onClick={onOpenCast}
+              className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium theme-nav-util"
+              title={t('cast')}
+            >
+              <Users className="w-4 h-4" strokeWidth={1.75} />
+              <span className="hidden md:inline">{t('cast')}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={onOpenGuide}
-            className="p-1.5 rounded-md theme-btn-ghost"
-            title={t('guide')}
-            aria-label={t('guide')}
-          >
-            <HelpCircle className="w-4 h-4" strokeWidth={1.75} />
-          </button>
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              className="p-2 rounded-lg theme-nav-util"
+              title={t('guide')}
+              aria-label={t('guide')}
+            >
+              <HelpCircle className="w-4 h-4" strokeWidth={1.75} />
+            </button>
 
-          <button
-            type="button"
-            onClick={toggleLang}
-            className="flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-semibold theme-btn-ghost"
-            title="Switch Language"
-          >
-            <Languages className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>{lang === 'zh' ? 'EN' : '中'}</span>
-          </button>
+            <button
+              type="button"
+              onClick={toggleLang}
+              className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold theme-nav-util"
+              title="Switch Language"
+            >
+              <Languages className="w-3.5 h-3.5" strokeWidth={1.75} />
+              <span>{lang === 'zh' ? 'EN' : '中'}</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="p-1.5 rounded-md theme-btn-ghost"
-            title={theme === 'dark' ? t('themeLight') : t('themeDark')}
-            aria-label={theme === 'dark' ? t('themeLight') : t('themeDark')}
-          >
-            {theme === 'dark' ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
-          </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-lg theme-nav-util"
+              title={theme === 'dark' ? t('themeLight') : t('themeDark')}
+              aria-label={theme === 'dark' ? t('themeLight') : t('themeDark')}
+            >
+              {theme === 'dark' ? <Sun className="w-4 h-4" strokeWidth={1.75} /> : <Moon className="w-4 h-4" strokeWidth={1.75} />}
+            </button>
+          </div>
+
+          <div className="h-5 w-px bg-[var(--border-subtle)] mx-1" aria-hidden="true" />
 
           <Link
             to="/studio/new"
-            className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-md text-sm font-semibold theme-btn-primary"
+            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-sm font-semibold theme-btn-primary"
           >
             <Plus className="w-4 h-4" strokeWidth={2.2} />
             <span className="hidden sm:inline">{t('newThread')}</span>
@@ -200,7 +201,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
                 ref={accountTriggerRef}
                 type="button"
                 onClick={() => setShowAccountMenu((v) => !v)}
-                className="flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-md theme-btn-ghost"
+                className="flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-lg theme-btn-ghost"
               >
                 {creator.avatar ? (
                   <img
@@ -264,7 +265,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
           ) : (
             <Link
               to="/login"
-              className="px-2.5 sm:px-3 py-1.5 rounded-md text-sm font-medium theme-btn-ghost"
+              className="px-3 py-1.5 rounded-lg text-sm font-medium theme-btn-ghost"
             >
               {t('signIn')}
             </Link>

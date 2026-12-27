@@ -123,7 +123,7 @@ const RichEditor = ({
   return (
     <div className="rounded-lg border theme-border overflow-hidden bg-[var(--bg-input)] focus-within:border-[var(--accent-gold)] transition-colors">
       {showToolbar && (
-        <div className="flex items-center flex-wrap gap-0.5 px-1.5 py-1 border-b theme-divider bg-[var(--bg-elevated)]">
+        <div className="flex items-center flex-wrap gap-0.5 px-1.5 py-1 border-b theme-divider bg-[var(--bg-quote)]">
           {tools.map(({ icon: Icon, action, title }) => (
             <button
               key={title}

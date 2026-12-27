@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { MapPin, MessageSquare, Eye, Bookmark, Sparkles, Pin, Plus, FileJson } from 'lucide-react';
+import { MessageSquare, Eye, Bookmark, Sparkles, Pin, Plus, FileJson } from 'lucide-react';
 import api from '../utils/api';
 import { formatRuneterraTime } from '../utils/runeterraTime';
 import { getAvatarUrl, createAvatarErrorHandler } from '../utils/avatar';
@@ -123,7 +123,7 @@ const Home = ({ creator }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border theme-border p-0.5 bg-[var(--bg-elevated)]">
+          <div className="inline-flex rounded-lg p-0.5 theme-segmented">
             {creator && (
               <button
                 type="button"
@@ -282,10 +282,12 @@ const Home = ({ creator }) => {
                     <span className="hidden sm:inline">·</span>
                     <span className="whitespace-nowrap">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
                     {regionLabel && (
-                      <span className="hidden md:inline-flex items-center gap-0.5 whitespace-nowrap">
-                        <MapPin className="w-3 h-3" />
-                        {regionLabel}
-                      </span>
+                      <>
+                        <span className="hidden md:inline opacity-60" aria-hidden="true">·</span>
+                        <span className="hidden md:inline whitespace-nowrap">
+                          {lang === 'en' ? `IP: ${regionLabel}` : `IP ${regionLabel}`}
+                        </span>
+                      </>
                     )}
                   </div>
 

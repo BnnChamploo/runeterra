@@ -12,7 +12,7 @@ const OnboardingModal = ({ open, onClose, onTrySample, onStartBlank }) => {
         {
           icon: Users,
           title: '1. Cast & Script',
-          desc: 'Pick from 168 Runeterra champions or create private characters. Write floor-by-floor and drag to reorder.',
+          desc: 'Pick from 173 Runeterra champions or create private characters. Write floor-by-floor and drag to reorder.',
         },
         {
           icon: Columns2,
@@ -29,7 +29,7 @@ const OnboardingModal = ({ open, onClose, onTrySample, onStartBlank }) => {
         {
           icon: Users,
           title: '1. 选角与剧本编排',
-          desc: '内置 168 位英雄，也可创建你的专属角色。按楼层连写对话，支持拖拽改序与引用。',
+          desc: '内置 173 位英雄，也可创建你的专属角色。按楼层连写对话，支持拖拽改序与引用。',
         },
         {
           icon: Columns2,

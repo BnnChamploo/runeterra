@@ -731,7 +731,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
           </Link>
 
           {/* Desktop view mode toggle */}
-          <div className="hidden lg:inline-flex rounded-lg border theme-border p-0.5 bg-[var(--bg-elevated)]">
+          <div className="hidden lg:inline-flex rounded-lg p-0.5 theme-segmented">
             <button
               type="button"
               onClick={() => setViewMode('split')}
@@ -755,7 +755,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
           </div>
 
           {/* Mobile 3-tab toggle */}
-          <div className="lg:hidden inline-flex rounded-lg border theme-border p-0.5 bg-[var(--bg-elevated)]">
+          <div className="lg:hidden inline-flex rounded-lg p-0.5 theme-segmented">
             {[
               { id: 'script', label: t('tabScript') },
               { id: 'preview', label: t('tabPreview') },
@@ -1175,7 +1175,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                         className={`inline-flex items-center gap-1.5 pl-1 pr-2.5 py-0.5 rounded-full text-xs shrink-0 border transition-colors ${
                           active
                             ? 'bg-[var(--bg-accent-soft)] theme-accent-strong border-[var(--border-strong)]'
-                            : 'theme-elevated theme-border theme-text-secondary hover:text-[var(--text-primary)]'
+                            : 'theme-btn-ghost'
                         }`}
                       >
                         {chAvatar ? (
@@ -1351,7 +1351,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
           >
             {/* Preview toolbar */}
             <div className="sticky top-0 z-10 px-4 py-2 border-b theme-divider theme-nav flex items-center justify-between gap-2">
-              <div className="inline-flex rounded-lg border theme-border p-0.5 bg-[var(--bg-elevated)]">
+              <div className="inline-flex rounded-lg p-0.5 theme-segmented">
                 {[
                   { id: 'mobile', label: '390', icon: Smartphone },
                   { id: 'wide', label: '430', icon: Smartphone },
@@ -1371,7 +1371,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                 ))}
               </div>
 
-              <div className="inline-flex rounded-lg border theme-border p-0.5 bg-[var(--bg-elevated)]">
+              <div className="inline-flex rounded-lg p-0.5 theme-segmented">
                 <button
                   type="button"
                   onClick={() => setPreviewTheme('dark')}
