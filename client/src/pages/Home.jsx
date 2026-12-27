@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { MapPin, MessageSquare, Eye, Bookmark, Sparkles, Pin, Plus, FileJson } from 'lucide-react';
+import { MapPin, MessageSquare, Eye, Bookmark, Sparkles, Pin, Plus, FileJson, ImageDown } from 'lucide-react';
 import api from '../utils/api';
 import { formatRuneterraTime } from '../utils/runeterraTime';
 import { getAvatarUrl, createAvatarErrorHandler } from '../utils/avatar';
 import { useLanguage } from '../contexts/LanguageContext';
+import { useTheme } from '../contexts/ThemeContext';
+import FeedExportModal from '../components/FeedExportModal';
 import {
   getCategoryLabel,
   getCategoryBadgeStyle,
@@ -20,6 +22,7 @@ import {
 
 const Home = ({ creator }) => {
   const { lang, t } = useLanguage();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const category = searchParams.get('category') || '';
@@ -29,6 +32,7 @@ const Home = ({ creator }) => {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [sandboxDrafts, setSandboxDrafts] = useState([]);
+  const [showFeedExport, setShowFeedExport] = useState(false);
 
   useEffect(() => {
     setScope(creator ? 'workspace' : 'showcase');
@@ -162,6 +166,16 @@ const Home = ({ creator }) => {
             <span>{t('importJson')}</span>
             <input type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
           </label>
+
+          <button
+            type="button"
+            disabled={displayedPosts.length === 0}
+            onClick={() => setShowFeedExport(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold theme-btn-primary disabled:opacity-45"
+          >
+            <ImageDown className="w-3.5 h-3.5" />
+            <span>{t('exportFeed')}</span>
+          </button>
         </div>
       </div>
 
@@ -312,6 +326,15 @@ const Home = ({ creator }) => {
           })}
         </div>
       )}
+
+      <FeedExportModal
+        open={showFeedExport}
+        onClose={() => setShowFeedExport(false)}
+        posts={displayedPosts}
+        boardLabel={category ? getCategoryLabel(category, lang) : ''}
+        lang={lang}
+        initialTheme={theme}
+      />
     </div>
   );
 };

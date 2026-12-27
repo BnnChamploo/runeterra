@@ -36,6 +36,8 @@ import {
   Sparkles,
   ImagePlus,
   X,
+  Check,
+  ChevronDown,
 } from 'lucide-react';
 import api from '../utils/api';
 import { useLanguage } from '../contexts/LanguageContext';
@@ -65,15 +67,42 @@ import ForumThreadRenderer from '../components/ForumThreadRenderer';
 import ExportModal from '../components/ExportModal';
 
 const MetaField = ({ label, tooltip, children }) => (
-  <label
-    title={tooltip || label}
-    className="flex items-stretch rounded-md border theme-border bg-[var(--bg-input)] overflow-hidden focus-within:border-[#C9AA71] transition-colors min-w-0"
+  <div data-tooltip={tooltip || label} className="min-w-0">
+    <label className="flex items-stretch rounded-md border theme-border bg-[var(--bg-input)] overflow-hidden focus-within:border-[#C9AA71] transition-colors min-w-0">
+      <span className="px-2 py-1 text-[11px] font-medium theme-accent bg-[var(--bg-quote)] border-r theme-border flex items-center whitespace-nowrap select-none shrink-0">
+        {label}
+      </span>
+      {children}
+    </label>
+  </div>
+);
+
+const AnonToggleButton = ({ checked, onClick, label, tooltip, compact = false }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    data-tooltip={tooltip}
+    className={`inline-flex items-center gap-1.5 rounded-lg border font-medium whitespace-nowrap transition-colors ${
+      compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1.5 text-xs'
+    } ${
+      checked
+        ? 'bg-[var(--bg-accent-soft)] theme-accent-strong border-[var(--border-strong)] font-semibold'
+        : 'theme-border theme-text-secondary hover:text-[var(--text-primary)]'
+    }`}
   >
-    <span className="px-2 py-1 text-[11px] font-medium theme-accent bg-[var(--bg-quote)] border-r theme-border flex items-center whitespace-nowrap select-none shrink-0">
-      {label}
+    <span
+      className={`inline-flex items-center justify-center rounded-[3px] border shrink-0 transition-colors ${
+        compact ? 'w-3 h-3' : 'w-3.5 h-3.5'
+      } ${
+        checked
+          ? 'bg-[#C9AA71] border-[#C9AA71] text-white'
+          : 'border-[var(--text-muted)] bg-transparent'
+      }`}
+    >
+      {checked && <Check className={compact ? 'w-2 h-2' : 'w-2.5 h-2.5'} strokeWidth={3.2} />}
     </span>
-    {children}
-  </label>
+    <span>{label}</span>
+  </button>
 );
 
 const SortableScriptFloor = ({
@@ -132,13 +161,12 @@ const SortableScriptFloor = ({
           <GripVertical className="w-4 h-4" />
         </button>
 
-        <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center gap-1" data-tooltip={t('floorNumLabel')} onClick={(e) => e.stopPropagation()}>
           <span className="text-xs font-mono theme-text-muted">#</span>
           <input
             type="number"
             min="1"
             value={reply.floor_number ?? index + 1}
-            title={t('floorNumLabel')}
             onChange={(e) => onChange(reply.id, { floor_number: parseInt(e.target.value, 10) || index + 1 })}
             className="w-12 px-1.5 py-0.5 rounded text-xs font-mono theme-input text-center"
           />
@@ -174,20 +202,15 @@ const SortableScriptFloor = ({
           />
         </div>
 
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onChange(reply.id, { is_anonymous: !reply.is_anonymous });
-          }}
-          className={`px-2 py-1 rounded text-[11px] font-medium border transition-colors ${
-            reply.is_anonymous
-              ? 'bg-[var(--bg-accent-soft)] theme-accent-strong border-[var(--border-strong)]'
-              : 'theme-border theme-text-muted hover:text-[var(--text-primary)]'
-          }`}
-        >
-          {t('anonymous')}
-        </button>
+        <div onClick={(e) => e.stopPropagation()}>
+          <AnonToggleButton
+            checked={Boolean(reply.is_anonymous)}
+            onClick={() => onChange(reply.id, { is_anonymous: !reply.is_anonymous })}
+            label={t('anonymous')}
+            tooltip={t('anonTooltip')}
+            compact
+          />
+        </div>
 
         <div className="ml-auto flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
           <button
@@ -196,7 +219,8 @@ const SortableScriptFloor = ({
             className={`p-1 rounded transition-colors ${
               showMeta ? 'bg-[var(--bg-accent-soft)] theme-accent' : 'theme-text-muted hover:text-[var(--text-primary)]'
             }`}
-            title={t('postMeta')}
+            data-tooltip={t('detailsTooltip')}
+            aria-label={t('postMeta')}
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
           </button>
@@ -204,7 +228,8 @@ const SortableScriptFloor = ({
             type="button"
             onClick={() => onQuote(reply)}
             className="p-1 rounded theme-text-muted hover:text-[var(--accent-gold)]"
-            title={t('quote')}
+            data-tooltip={t('quote')}
+            aria-label={t('quote')}
           >
             <CornerDownRight className="w-3.5 h-3.5" />
           </button>
@@ -212,7 +237,8 @@ const SortableScriptFloor = ({
             type="button"
             onClick={() => onDelete(reply.id)}
             className="p-1 rounded theme-text-muted hover:text-[var(--accent-danger)]"
-            title={t('delete')}
+            data-tooltip={t('delete')}
+            aria-label={t('delete')}
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
@@ -231,7 +257,6 @@ const SortableScriptFloor = ({
               value={reply.custom_time || ''}
               onChange={(e) => onChange(reply.id, { custom_time: e.target.value })}
               placeholder="YY-MM-DD HH:mm"
-              title={t('timeLabel')}
               className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
             />
           </MetaField>
@@ -239,7 +264,6 @@ const SortableScriptFloor = ({
             <select
               value={reply.region || ''}
               onChange={(e) => onChange(reply.id, { region: e.target.value })}
-              title={t('regionLabel')}
               className="flex-1 min-w-0 px-2 py-1 text-xs bg-[var(--bg-input)] theme-text-primary outline-none"
             >
               <option value="">{lang === 'en' ? 'None' : '无'}</option>
@@ -256,7 +280,6 @@ const SortableScriptFloor = ({
               value={reply.user_rank || ''}
               onChange={(e) => onChange(reply.id, { user_rank: e.target.value })}
               placeholder={t('rankLabel')}
-              title={t('rankLabel')}
               className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
             />
           </MetaField>
@@ -266,7 +289,6 @@ const SortableScriptFloor = ({
               value={reply.user_title || ''}
               onChange={(e) => onChange(reply.id, { user_title: e.target.value })}
               placeholder={t('titleLabel')}
-              title={t('titleLabel')}
               className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
             />
           </MetaField>
@@ -276,7 +298,6 @@ const SortableScriptFloor = ({
               value={reply.user_identity || ''}
               onChange={(e) => onChange(reply.id, { user_identity: e.target.value })}
               placeholder={t('identityLabel')}
-              title={t('identityLabel')}
               className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
             />
           </MetaField>
@@ -286,7 +307,6 @@ const SortableScriptFloor = ({
               min="0"
               value={reply.likes || 0}
               onChange={(e) => onChange(reply.id, { likes: parseInt(e.target.value, 10) || 0 })}
-              title={t('likes')}
               className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
             />
           </MetaField>
@@ -358,6 +378,12 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
   const [showExportModal, setShowExportModal] = useState(false);
   const [showOpMeta, setShowOpMeta] = useState(false);
   const [activeReplyId, setActiveReplyId] = useState(null);
+  const [showStudioTip, setShowStudioTip] = useState(() => !localStorage.getItem('bandle_studio_tip_v1'));
+
+  const dismissStudioTip = () => {
+    localStorage.setItem('bandle_studio_tip_v1', '1');
+    setShowStudioTip(false);
+  };
 
   const [post, setPost] = useState(() => ({
     id: null,
@@ -828,7 +854,9 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
             type="button"
             onClick={() => exportStoryAsJson(post, replies)}
             className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium theme-btn-ghost"
-            title={t('exportJson')}
+            data-tooltip={t('exportJson')}
+            data-tooltip-pos="bottom"
+            aria-label={t('exportJson')}
           >
             <FileJson className="w-3.5 h-3.5" />
           </button>
@@ -838,7 +866,9 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
               type="button"
               onClick={handleDeleteThread}
               className="hidden sm:flex p-1.5 rounded-md theme-btn-ghost hover:text-[var(--accent-danger)]"
-              title={t('deleteThread')}
+              data-tooltip={t('deleteThread')}
+              data-tooltip-pos="bottom"
+              aria-label={t('deleteThread')}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -963,14 +993,15 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                 </div>
               </div>
 
-              <input
-                type="text"
-                value={post.title}
-                onChange={(e) => setPost((p) => ({ ...p, title: e.target.value }))}
-                placeholder={t('titlePlaceholder')}
-                title={t('titlePlaceholder')}
-                className="w-full px-3 py-2 rounded-lg text-base font-semibold theme-input"
-              />
+              <div data-tooltip={t('titlePlaceholder')}>
+                <input
+                  type="text"
+                  value={post.title}
+                  onChange={(e) => setPost((p) => ({ ...p, title: e.target.value }))}
+                  placeholder={t('titlePlaceholder')}
+                  className="w-full px-3 py-2 rounded-lg text-base font-semibold theme-input"
+                />
+              </div>
 
               {/* Speaker & Meta chip row */}
               <div className="flex flex-wrap items-center gap-2">
@@ -1008,38 +1039,78 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                   />
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setPost((p) => ({ ...p, is_anonymous: !p.is_anonymous }))}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border ${
-                    post.is_anonymous
-                      ? 'bg-[var(--bg-accent-soft)] theme-accent-strong border-[var(--border-strong)]'
-                      : 'theme-border theme-text-secondary'
-                  }`}
-                >
-                  {t('anonymous')}
-                </button>
+                <AnonToggleButton
+                  checked={Boolean(post.is_anonymous)}
+                  onClick={() => {
+                    setPost((p) => ({ ...p, is_anonymous: !p.is_anonymous }));
+                    if (showStudioTip) dismissStudioTip();
+                  }}
+                  label={t('anonToggle')}
+                  tooltip={t('anonTooltip')}
+                />
 
                 <button
                   type="button"
-                  onClick={() => setShowOpMeta((v) => !v)}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border ${
-                    showOpMeta ? 'bg-[var(--bg-accent-soft)] theme-accent-strong border-[var(--border-strong)]' : 'theme-border theme-text-secondary'
+                  onClick={() => {
+                    setShowOpMeta((v) => !v);
+                    if (showStudioTip) dismissStudioTip();
+                  }}
+                  data-tooltip={t('detailsTooltip')}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                    showOpMeta ? 'bg-[var(--bg-accent-soft)] theme-accent-strong border-[var(--border-strong)] font-semibold' : 'theme-border theme-text-secondary hover:text-[var(--text-primary)]'
                   }`}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
-                  <span>{t('postMeta')}</span>
+                  <span>{t('detailsToggle')}</span>
+                  <ChevronDown className={`w-3.5 h-3.5 opacity-75 transition-transform ${showOpMeta ? 'rotate-180' : ''}`} />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => opImageRef.current?.click()}
+                  data-tooltip={t('uploadImages')}
+                  aria-label={t('uploadImages')}
                   className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border theme-border theme-text-secondary hover:text-[var(--text-primary)]"
                 >
                   <ImagePlus className="w-3.5 h-3.5" />
                 </button>
                 <input ref={opImageRef} type="file" multiple accept="image/*" className="hidden" onChange={handleOpImagesUpload} />
               </div>
+
+              {showStudioTip && (
+                <div className="relative mt-1 rounded-lg border border-[#C9AA71] bg-[var(--bg-quote)] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                  <span
+                    className="absolute -top-[6px] left-56 w-2.5 h-2.5 rotate-45 border-l border-t border-[#C9AA71]"
+                    style={{ backgroundColor: 'var(--bg-card-solid)' }}
+                    aria-hidden="true"
+                  />
+                  <div className="flex items-start gap-2 flex-1 min-w-[200px] theme-text-secondary leading-relaxed">
+                    <span className="w-5 h-5 rounded flex items-center justify-center bg-[var(--bg-accent-soft)] theme-accent shrink-0 mt-0.5">
+                      <Sparkles className="w-3 h-3" />
+                    </span>
+                    <span>{t('studioTipText')}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowOpMeta(true);
+                        dismissStudioTip();
+                      }}
+                      className="px-2.5 py-1 rounded-md text-[11px] font-medium theme-btn-ghost"
+                    >
+                      {t('studioTipExpand')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={dismissStudioTip}
+                      className="px-2.5 py-1 rounded-md text-[11px] font-semibold theme-btn-primary"
+                    >
+                      {t('studioTipDismiss')}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {showOpMeta && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border theme-divider bg-[var(--bg-quote)]">
@@ -1049,7 +1120,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       value={post.custom_time || ''}
                       onChange={(e) => setPost((p) => ({ ...p, custom_time: e.target.value }))}
                       placeholder="YY-MM-DD HH:mm"
-                      title={t('timeLabel')}
                       className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
@@ -1057,7 +1127,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                     <select
                       value={post.region || ''}
                       onChange={(e) => setPost((p) => ({ ...p, region: e.target.value }))}
-                      title={t('regionLabel')}
                       className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-[var(--bg-input)] theme-text-primary outline-none"
                     >
                       <option value="">{isEn ? 'None' : '无'}</option>
@@ -1074,7 +1143,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       value={post.user_rank || ''}
                       onChange={(e) => setPost((p) => ({ ...p, user_rank: e.target.value }))}
                       placeholder={t('rankLabel')}
-                      title={t('rankLabel')}
                       className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
@@ -1084,7 +1152,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       value={post.user_title || ''}
                       onChange={(e) => setPost((p) => ({ ...p, user_title: e.target.value }))}
                       placeholder={t('titleLabel')}
-                      title={t('titleLabel')}
                       className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
@@ -1094,7 +1161,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       value={post.user_identity || ''}
                       onChange={(e) => setPost((p) => ({ ...p, user_identity: e.target.value }))}
                       placeholder={t('identityLabel')}
-                      title={t('identityLabel')}
                       className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
@@ -1104,7 +1170,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       min="0"
                       value={post.views ?? 0}
                       onChange={(e) => setPost((p) => ({ ...p, views: parseInt(e.target.value, 10) || 0 }))}
-                      title={t('views')}
                       className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
@@ -1114,7 +1179,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       min="0"
                       value={post.likes ?? 0}
                       onChange={(e) => setPost((p) => ({ ...p, likes: parseInt(e.target.value, 10) || 0 }))}
-                      title={t('bookmarks')}
                       className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
@@ -1130,11 +1194,10 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                         }))
                       }
                       placeholder={isEn ? 'Auto' : '自动'}
-                      title={t('virtualRepliesLabel')}
                       className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
-                  <label className="flex items-center gap-1.5 px-2 text-xs theme-text-secondary cursor-pointer" title={t('pinnedLabel')}>
+                  <label className="flex items-center gap-1.5 px-2 text-xs theme-text-secondary cursor-pointer" data-tooltip={t('pinnedLabel')}>
                     <input
                       type="checkbox"
                       checked={Boolean(post.is_pinned)}
@@ -1297,24 +1360,20 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                     }
                   />
                 </div>
-                <button
-                  type="button"
+                <AnonToggleButton
+                  checked={composerAnon}
                   onClick={() => setComposerAnon((v) => !v)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border ${
-                    composerAnon
-                      ? 'bg-[var(--bg-accent-soft)] theme-accent-strong border-[var(--border-strong)]'
-                      : 'theme-border theme-text-secondary'
-                  }`}
-                >
-                  {t('anonymous')}
-                </button>
+                  label={t('anonToggle')}
+                  tooltip={t('anonTooltip')}
+                />
                 <button
                   type="button"
                   onClick={() => setComposerShowMeta((v) => !v)}
                   className={`p-1.5 rounded-lg border ${
                     composerShowMeta ? 'bg-[var(--bg-accent-soft)] theme-accent border-[var(--border-strong)]' : 'theme-border theme-text-secondary'
                   }`}
-                  title={t('postMeta')}
+                  data-tooltip={t('detailsTooltip')}
+                  aria-label={t('postMeta')}
                 >
                   <SlidersHorizontal className="w-3.5 h-3.5" />
                 </button>
@@ -1328,7 +1387,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       value={composerMeta.custom_time}
                       onChange={(e) => setComposerMeta({ ...composerMeta, custom_time: e.target.value })}
                       placeholder="YY-MM-DD HH:mm"
-                      title={t('timeLabel')}
                       className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
@@ -1336,7 +1394,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                     <select
                       value={composerMeta.region}
                       onChange={(e) => setComposerMeta({ ...composerMeta, region: e.target.value })}
-                      title={t('regionLabel')}
                       className="flex-1 min-w-0 px-2 py-1 text-xs bg-[var(--bg-input)] theme-text-primary outline-none"
                     >
                       <option value="">{isEn ? 'None' : '无'}</option>
@@ -1353,7 +1410,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       value={composerMeta.user_rank}
                       onChange={(e) => setComposerMeta({ ...composerMeta, user_rank: e.target.value })}
                       placeholder={t('rankLabel')}
-                      title={t('rankLabel')}
                       className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
@@ -1363,7 +1419,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       value={composerMeta.user_title}
                       onChange={(e) => setComposerMeta({ ...composerMeta, user_title: e.target.value })}
                       placeholder={t('titleLabel')}
-                      title={t('titleLabel')}
                       className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>
@@ -1373,7 +1428,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                       value={composerMeta.user_identity}
                       onChange={(e) => setComposerMeta({ ...composerMeta, user_identity: e.target.value })}
                       placeholder={t('identityLabel')}
-                      title={t('identityLabel')}
                       className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
                     />
                   </MetaField>

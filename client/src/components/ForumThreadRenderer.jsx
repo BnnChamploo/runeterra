@@ -52,6 +52,7 @@ const ForumThreadRenderer = ({
   continuationHeader = false,
   sliceLabel = '',
   showWatermark = false,
+  showStats = true,
   onQuoteReply,
   interactive = false,
   widthClass = '',
@@ -85,35 +86,22 @@ const ForumThreadRenderer = ({
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif',
       }}
     >
-      {/* Top forum bar */}
-      <div
-        className="px-4 py-2.5 border-b-2 flex items-center justify-between gap-2 text-[11px]"
-        style={{ backgroundColor: 'var(--bg-nav)', borderColor: '#C9AA71' }}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <span className={`font-bold text-[#C9AA71] whitespace-nowrap shrink-0 ${isEn ? 'brand-font-en tracking-[0.08em]' : 'brand-font-zh tracking-[0.06em]'}`}>
-            {isEn ? 'Bandle Forest' : '班德尔密林'}
-          </span>
-          <span className="theme-text-muted shrink-0">/</span>
+      {/* Continuation header (for slice 2..K in paginated exports) */}
+      {continuationHeader && !includeOP && (
+        <div
+          className="px-4 py-3 border-b flex flex-wrap items-center gap-2"
+          style={{ backgroundColor: 'var(--bg-card-solid)', borderColor: 'var(--border-divider)' }}
+        >
           <span
             className="badge-pill"
             style={getCategoryBadgeStyle(post.category)}
           >
             {getCategoryLabel(post.category, lang)}
           </span>
-        </div>
-        {sliceLabel && (
-          <span className="theme-text-muted font-mono whitespace-nowrap shrink-0">{sliceLabel}</span>
-        )}
-      </div>
-
-      {/* Continuation header (for slice 2..K in paginated exports) */}
-      {continuationHeader && !includeOP && (
-        <div
-          className="px-4 py-3 border-b"
-          style={{ backgroundColor: 'var(--bg-card-solid)', borderColor: 'var(--border-divider)' }}
-        >
-          <div className="text-sm font-bold leading-snug theme-text-primary">{post.title}</div>
+          <div className="flex-1 min-w-0 text-sm font-bold leading-snug theme-text-primary truncate">{post.title}</div>
+          {sliceLabel && (
+            <span className="text-[11px] theme-text-muted font-mono whitespace-nowrap shrink-0">{sliceLabel}</span>
+          )}
         </div>
       )}
 
@@ -123,7 +111,7 @@ const ForumThreadRenderer = ({
           className="p-4 sm:p-5 border-b"
           style={{ backgroundColor: 'var(--bg-card-solid)', borderColor: 'var(--border-subtle)' }}
         >
-          <div className="flex flex-wrap items-center gap-2 mb-2.5">
+          <div className="flex flex-wrap items-center gap-2 mb-3.5">
             {post.is_pinned && (
               <span className="badge-pill badge-pin">
                 {isEn ? 'PIN' : '置顶'}
@@ -135,11 +123,13 @@ const ForumThreadRenderer = ({
             >
               {getCategoryLabel(post.category, lang)}
             </span>
+            <h1 className="flex-1 min-w-[180px] text-lg sm:text-xl font-bold leading-snug theme-text-primary">
+              {post.title || (isEn ? 'Untitled Story' : '未命名帖子')}
+            </h1>
+            {sliceLabel && (
+              <span className="text-[11px] theme-text-muted font-mono whitespace-nowrap shrink-0">{sliceLabel}</span>
+            )}
           </div>
-
-          <h1 className="text-lg sm:text-xl font-bold leading-snug mb-3 theme-text-primary">
-            {post.title || (isEn ? 'Untitled Story' : '未命名帖子')}
-          </h1>
 
           {/* Author meta bar */}
           <div className="flex items-start gap-2.5 mb-4">
@@ -152,11 +142,27 @@ const ForumThreadRenderer = ({
                 {opIdentity && <span className="badge-pill badge-identity">{opIdentity}</span>}
                 <span className="text-[11px] theme-accent font-medium leading-5 whitespace-nowrap shrink-0">{opRank}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-[11px] leading-none theme-text-muted">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] leading-none theme-text-muted">
                 <span className="whitespace-nowrap shrink-0">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
                 {opRegion && (
                   <span className="whitespace-nowrap shrink-0">
                     {isEn ? `From ${opRegion}` : `来自 ${opRegion}`}
+                  </span>
+                )}
+                {showStats && (
+                  <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0">
+                    <span className="inline-flex items-center gap-1">
+                      <Eye className="w-3 h-3 shrink-0" />
+                      <span>{post.views || 0}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MessageSquare className="w-3 h-3 shrink-0" />
+                      <span>{replyDisplayCount}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Bookmark className="w-3 h-3 shrink-0" />
+                      <span>{post.likes || 0}</span>
+                    </span>
                   </span>
                 )}
               </div>
@@ -182,22 +188,6 @@ const ForumThreadRenderer = ({
               ))}
             </div>
           )}
-
-          {/* Stats row */}
-          <div className="mt-4 pt-3 border-t theme-divider flex items-center gap-4 text-[11px] theme-text-muted">
-            <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-              <Eye className="w-3.5 h-3.5 shrink-0" />
-              <span>{post.views || 0}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-              <span>{replyDisplayCount}</span>
-            </span>
-            <span className="inline-flex items-center gap-1 whitespace-nowrap shrink-0">
-              <Bookmark className="w-3.5 h-3.5 shrink-0" />
-              <span>{post.likes || 0}</span>
-            </span>
-          </div>
         </article>
       )}
 

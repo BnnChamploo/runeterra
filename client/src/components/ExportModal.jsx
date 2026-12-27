@@ -29,6 +29,7 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
   const [rangeStart, setRangeStart] = useState(1);
   const [rangeEnd, setRangeEnd] = useState(Math.max(1, replies.length));
   const [scale, setScale] = useState(2);
+  const [showStats, setShowStats] = useState(true);
   const [showWatermark, setShowWatermark] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -251,24 +252,26 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
 
               {mode === 'range' && (
                 <div className="grid grid-cols-2 gap-2 pt-1">
-                  <input
-                    type="number"
-                    min="1"
-                    value={rangeStart}
-                    onChange={(e) => setRangeStart(e.target.value)}
-                    placeholder="# from"
-                    title={isEn ? 'Start floor number' : '起始楼层号'}
-                    className="px-2.5 py-1.5 rounded-md text-xs theme-input"
-                  />
-                  <input
-                    type="number"
-                    min="1"
-                    value={rangeEnd}
-                    onChange={(e) => setRangeEnd(e.target.value)}
-                    placeholder="# to"
-                    title={isEn ? 'End floor number' : '结束楼层号'}
-                    className="px-2.5 py-1.5 rounded-md text-xs theme-input"
-                  />
+                  <div data-tooltip={isEn ? 'Start floor number' : '起始楼层号'}>
+                    <input
+                      type="number"
+                      min="1"
+                      value={rangeStart}
+                      onChange={(e) => setRangeStart(e.target.value)}
+                      placeholder="# from"
+                      className="w-full px-2.5 py-1.5 rounded-md text-xs theme-input"
+                    />
+                  </div>
+                  <div data-tooltip={isEn ? 'End floor number' : '结束楼层号'}>
+                    <input
+                      type="number"
+                      min="1"
+                      value={rangeEnd}
+                      onChange={(e) => setRangeEnd(e.target.value)}
+                      placeholder="# to"
+                      className="w-full px-2.5 py-1.5 rounded-md text-xs theme-input"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -315,6 +318,11 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
               <label className="flex items-center justify-between text-xs theme-text-secondary cursor-pointer">
                 <span>{isEn ? 'Include Opening Post' : '包含主楼'}</span>
                 <input type="checkbox" checked={includeOp} onChange={(e) => setIncludeOp(e.target.checked)} />
+              </label>
+
+              <label className="flex items-center justify-between text-xs theme-text-secondary cursor-pointer">
+                <span>{isEn ? 'Show Views & Bookmarks' : '显示浏览与收藏数'}</span>
+                <input type="checkbox" checked={showStats} onChange={(e) => setShowStats(e.target.checked)} />
               </label>
 
               <label className="flex items-center justify-between text-xs theme-text-secondary cursor-pointer">
@@ -393,6 +401,7 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
                     includeOP={slice.includeOP}
                     continuationHeader={slice.continuationHeader}
                     sliceLabel={slice.label}
+                    showStats={showStats}
                     showWatermark={showWatermark}
                   />
                 </div>
