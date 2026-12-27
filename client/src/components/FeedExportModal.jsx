@@ -30,9 +30,23 @@ const stripHtml = (html) => {
   return String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 };
 
+const formatCompactStat = (value, lang) => {
+  const num = Number(value) || 0;
+  if (num < 100000) return String(num);
+  if (lang === 'en') {
+    if (num >= 1000000) {
+      return `${(num / 1000000).toFixed(num % 1000000 === 0 ? 0 : 1)}M`;
+    }
+    return `${(num / 1000).toFixed(num % 1000 === 0 ? 0 : 1)}K`;
+  }
+  const wan = num / 10000;
+  return `${wan >= 100 ? Math.round(wan) : wan.toFixed(1).replace(/\.0$/, '')}万`;
+};
+
 const FeedExportModal = ({ open, onClose, posts = [], boardLabel = '', lang = 'zh', initialTheme = 'dark' }) => {
   const isEn = lang === 'en';
   const [width, setWidth] = useState(768);
+  const isCompactWidth = width < 560;
   const [exportTheme, setExportTheme] = useState(initialTheme);
   const [scale, setScale] = useState(2);
   const [showWatermark, setShowWatermark] = useState(true);
@@ -368,8 +382,8 @@ const FeedExportModal = ({ open, onClose, posts = [], boardLabel = '', lang = 'z
                           {stripHtml(post.content)}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] theme-text-muted">
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2 text-[11px] theme-text-muted whitespace-nowrap">
+                          <div className={`flex items-center ${isCompactWidth ? 'gap-2' : 'gap-3'} min-w-0 overflow-hidden`}>
                             <span className="inline-flex items-center gap-1.5 min-w-0">
                               {avatarUrl ? (
                                 <div className="relative w-5 h-5 shrink-0">
@@ -389,34 +403,34 @@ const FeedExportModal = ({ open, onClose, posts = [], boardLabel = '', lang = 'z
                                   {(speakerName || '?')[0].toUpperCase()}
                                 </div>
                               )}
-                              <span className="font-medium theme-accent whitespace-nowrap">{speakerName}</span>
+                              <span className="font-medium theme-accent truncate">{speakerName}</span>
                             </span>
-                            {!post.is_anonymous && post.display_title && (
-                              <span className="badge-pill badge-title">{post.display_title}</span>
+                            {!isCompactWidth && !post.is_anonymous && post.display_title && (
+                              <span className="badge-pill badge-title shrink-0">{post.display_title}</span>
                             )}
-                            <span className="whitespace-nowrap">
+                            <span className="whitespace-nowrap shrink-0">
                               {formatRuneterraTime(post.created_at, post.custom_time, lang)}
                             </span>
-                            {regionLabel && (
-                              <span className="inline-flex items-center gap-0.5 whitespace-nowrap leading-none">
+                            {!isCompactWidth && regionLabel && (
+                              <span className="inline-flex items-center gap-0.5 whitespace-nowrap leading-none shrink-0">
                                 <MapPin className="w-3 h-3 shrink-0 -translate-y-[0.5px]" strokeWidth={1.9} />
                                 <span>{regionLabel}</span>
                               </span>
                             )}
                           </div>
 
-                          <div className="flex items-center gap-3 shrink-0">
-                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                          <div className={`flex items-center ${isCompactWidth ? 'gap-2' : 'gap-3'} shrink-0`}>
+                            <span className={`inline-flex items-center ${isCompactWidth ? 'gap-0.5' : 'gap-1'} whitespace-nowrap`}>
                               <Eye className="w-3 h-3 shrink-0" />
-                              <span>{post.views || 0}</span>
+                              <span>{formatCompactStat(post.views, lang)}</span>
                             </span>
-                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <span className={`inline-flex items-center ${isCompactWidth ? 'gap-0.5' : 'gap-1'} whitespace-nowrap`}>
                               <MessageSquare className="w-3 h-3 shrink-0" />
-                              <span>{replyCount}</span>
+                              <span>{formatCompactStat(replyCount, lang)}</span>
                             </span>
-                            <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                            <span className={`inline-flex items-center ${isCompactWidth ? 'gap-0.5' : 'gap-1'} whitespace-nowrap`}>
                               <Bookmark className="w-3 h-3 shrink-0" />
-                              <span>{post.likes || 0}</span>
+                              <span>{formatCompactStat(post.likes, lang)}</span>
                             </span>
                           </div>
                         </div>

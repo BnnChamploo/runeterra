@@ -20,6 +20,19 @@ import {
   saveSandboxPost,
 } from '../utils/studioStore';
 
+const formatCompactStat = (value, lang) => {
+  const num = Number(value) || 0;
+  if (num < 100000) return String(num);
+  if (lang === 'en') {
+    if (num >= 1000000) {
+      return `${(num / 1000000).toFixed(num % 1000000 === 0 ? 0 : 1)}M`;
+    }
+    return `${(num / 1000).toFixed(num % 1000 === 0 ? 0 : 1)}K`;
+  }
+  const wan = num / 10000;
+  return `${wan >= 100 ? Math.round(wan) : wan.toFixed(1).replace(/\.0$/, '')}万`;
+};
+
 const Home = ({ creator }) => {
   const { lang, t } = useLanguage();
   const { theme } = useTheme();
@@ -244,7 +257,7 @@ const Home = ({ creator }) => {
               <Link
                 key={post.id}
                 to={`/post/${post.id}`}
-                className="block rounded-xl border p-4 sm:p-5 theme-card-interactive"
+                className="block rounded-xl border p-3.5 sm:p-5 theme-card-interactive"
               >
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   {post.is_pinned && (
@@ -279,8 +292,8 @@ const Home = ({ creator }) => {
                   {stripHtml(post.content)}
                 </p>
 
-                <div className="flex flex-wrap items-center justify-between gap-2 text-xs theme-text-muted">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                <div className="flex items-center justify-between gap-2 text-[11px] sm:text-xs theme-text-muted whitespace-nowrap">
+                  <div className="flex items-center gap-2 sm:gap-3 min-w-0 overflow-hidden">
                     <span className="inline-flex items-center gap-1.5 min-w-0">
                       {avatarUrl ? (
                         <div className="relative w-5 h-5 shrink-0">
@@ -302,31 +315,31 @@ const Home = ({ creator }) => {
                       <span className="font-medium theme-accent truncate">{speakerName}</span>
                     </span>
                     {!post.is_anonymous && post.display_title && (
-                      <span className="hidden sm:inline-flex badge-pill badge-title">
+                      <span className="hidden sm:inline-flex badge-pill badge-title shrink-0">
                         {post.display_title}
                       </span>
                     )}
-                    <span className="whitespace-nowrap">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
+                    <span className="whitespace-nowrap shrink-0">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
                     {regionLabel && (
-                      <span className="hidden md:inline-flex items-center gap-1 whitespace-nowrap leading-none">
+                      <span className="hidden md:inline-flex items-center gap-1 whitespace-nowrap leading-none shrink-0">
                         <MapPin className="w-3 h-3 shrink-0 -translate-y-[0.5px]" strokeWidth={1.9} />
                         <span>{regionLabel}</span>
                       </span>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3.5 shrink-0">
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="w-3.5 h-3.5" />
-                      {post.views || 0}
+                  <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+                    <span className="inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                      <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                      {formatCompactStat(post.views, lang)}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      {post.replies_count ?? (post.replies?.length || 0)}
+                    <span className="inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                      <MessageSquare className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                      {formatCompactStat(post.replies_count ?? (post.replies?.length || 0), lang)}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Bookmark className="w-3.5 h-3.5" />
-                      {post.likes || 0}
+                    <span className="inline-flex items-center gap-0.5 sm:gap-1 whitespace-nowrap">
+                      <Bookmark className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
+                      {formatCompactStat(post.likes, lang)}
                     </span>
                   </div>
                 </div>

@@ -11,7 +11,7 @@ import {
 import { getUploadUrl } from '../utils/config';
 
 const Pipe = () => (
-  <span className="opacity-40 select-none shrink-0" aria-hidden="true">|</span>
+  <span className="select-none shrink-0" aria-hidden="true">|</span>
 );
 
 const AvatarCircle = ({ avatar, name, size = 'md' }) => {
@@ -297,19 +297,14 @@ const ForumThreadRenderer = ({
                     )}
 
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] theme-text-muted">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-none">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 leading-none">
                         <span className="whitespace-nowrap shrink-0">
-                          {isEn
-                            ? `Posted ${formatRuneterraTime(reply.created_at, reply.custom_time, lang)}`
-                            : `发布于${formatRuneterraTime(reply.created_at, reply.custom_time, lang)}`}
+                          {formatRuneterraTime(reply.created_at, reply.custom_time, lang)}
                         </span>
                         {rRegion && (
-                          <>
-                            <Pipe />
-                            <span className="whitespace-nowrap shrink-0">
-                              {isEn ? `From ${rRegion}` : `来自 ${rRegion}`}
-                            </span>
-                          </>
+                          <span className="whitespace-nowrap shrink-0">
+                            {isEn ? `From ${rRegion}` : `来自 ${rRegion}`}
+                          </span>
                         )}
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
