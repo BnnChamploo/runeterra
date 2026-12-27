@@ -787,31 +787,31 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
           </Link>
 
           {/* Desktop view mode toggle */}
-          <div className="hidden lg:inline-flex rounded-lg p-0.5 theme-segmented">
+          <div className="hidden lg:inline-flex items-center h-8 rounded-lg p-0.5 theme-segmented">
             <button
               type="button"
               onClick={() => setViewMode('split')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium ${
+              className={`h-full flex items-center gap-1.5 px-2.5 rounded-md text-xs font-medium whitespace-nowrap ${
                 viewMode === 'split' ? 'theme-btn-primary' : 'theme-text-secondary'
               }`}
             >
-              <Columns2 className="w-3.5 h-3.5" />
+              <Columns2 className="w-3.5 h-3.5 shrink-0" />
               {t('modeSplit')}
             </button>
             <button
               type="button"
               onClick={() => setViewMode('read')}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium ${
+              className={`h-full flex items-center gap-1.5 px-2.5 rounded-md text-xs font-medium whitespace-nowrap ${
                 viewMode === 'read' ? 'theme-btn-primary' : 'theme-text-secondary'
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
               {t('modeRead')}
             </button>
           </div>
 
           {/* Mobile 3-tab toggle */}
-          <div className="lg:hidden inline-flex rounded-lg p-0.5 theme-segmented">
+          <div className="lg:hidden inline-flex items-center h-8 rounded-lg p-0.5 theme-segmented">
             {[
               { id: 'script', label: t('tabScript') },
               { id: 'preview', label: t('tabPreview') },
@@ -824,7 +824,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                   if (tab.id === 'export') setShowExportModal(true);
                   else setMobileTab(tab.id);
                 }}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold ${
+                className={`h-full px-2.5 rounded-md text-xs font-semibold inline-flex items-center whitespace-nowrap ${
                   mobileTab === tab.id ? 'theme-btn-primary' : 'theme-text-secondary'
                 }`}
               >
@@ -839,13 +839,13 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
             <button
               type="button"
               onClick={() => setPost((p) => ({ ...p, is_showcase: !p.is_showcase }))}
-              className={`hidden md:flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors ${
+              className={`hidden md:flex items-center gap-1 h-8 px-2.5 rounded-md text-xs font-medium whitespace-nowrap border transition-colors ${
                 post.is_showcase
                   ? 'bg-[var(--bg-teal-soft)] theme-teal border-[var(--accent-teal)]'
                   : 'theme-border theme-text-secondary'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>{t('showcaseToggle')}</span>
             </button>
           )}
@@ -853,7 +853,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
           <button
             type="button"
             onClick={() => exportStoryAsJson(post, replies)}
-            className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium theme-btn-ghost"
+            className="hidden sm:flex items-center justify-center h-8 w-8 rounded-md text-xs font-medium theme-btn-ghost"
             data-tooltip={t('exportJson')}
             data-tooltip-pos="bottom"
             aria-label={t('exportJson')}
@@ -865,7 +865,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
             <button
               type="button"
               onClick={handleDeleteThread}
-              className="hidden sm:flex p-1.5 rounded-md theme-btn-ghost hover:text-[var(--accent-danger)]"
+              className="hidden sm:flex items-center justify-center h-8 w-8 rounded-md theme-btn-ghost hover:text-[var(--accent-danger)]"
               data-tooltip={t('deleteThread')}
               data-tooltip-pos="bottom"
               aria-label={t('deleteThread')}
@@ -878,18 +878,18 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
             type="button"
             onClick={handleSave}
             disabled={saving}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold theme-btn-ghost disabled:opacity-50"
+            className="flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap theme-btn-ghost disabled:opacity-50"
           >
-            <Save className="w-3.5 h-3.5" />
+            <Save className="w-3.5 h-3.5 shrink-0" />
             <span>{saveLabel || t('save')}</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowExportModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold theme-btn-primary"
+            className="flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold whitespace-nowrap theme-btn-primary"
           >
-            <ImageDown className="w-3.5 h-3.5" />
+            <ImageDown className="w-3.5 h-3.5 shrink-0" />
             <span>{t('exportPng')}</span>
           </button>
         </div>

@@ -10,6 +10,10 @@ import {
 } from '../utils/constants';
 import { getUploadUrl } from '../utils/config';
 
+const Pipe = () => (
+  <span className="opacity-40 select-none shrink-0" aria-hidden="true">|</span>
+);
+
 const AvatarCircle = ({ avatar, name, size = 'md' }) => {
   const url = getAvatarUrl(avatar, name);
   const dim = size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-9 h-9' : 'w-8 h-8';
@@ -143,21 +147,31 @@ const ForumThreadRenderer = ({
                 {opIdentity && <span className="badge-pill badge-identity">{opIdentity}</span>}
                 <span className="text-[11px] theme-accent font-medium leading-5 whitespace-nowrap shrink-0">{opRank}</span>
               </div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-[11px] leading-none theme-text-muted">
-                <span className="whitespace-nowrap shrink-0">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1 text-[11px] leading-none theme-text-muted">
+                <span className="whitespace-nowrap shrink-0">
+                  {isEn
+                    ? `Posted ${formatRuneterraTime(post.created_at, post.custom_time, lang)}`
+                    : `发布于${formatRuneterraTime(post.created_at, post.custom_time, lang)}`}
+                </span>
                 {opRegion && (
-                  <span className="whitespace-nowrap shrink-0">
-                    {isEn ? `From ${opRegion}` : `来自 ${opRegion}`}
-                  </span>
+                  <>
+                    <Pipe />
+                    <span className="whitespace-nowrap shrink-0">
+                      {isEn ? `From ${opRegion}` : `来自 ${opRegion}`}
+                    </span>
+                  </>
                 )}
                 {showStats && (
                   <>
+                    <Pipe />
                     <span className="whitespace-nowrap shrink-0">
                       {isEn ? `Views(${post.views || 0})` : `浏览量(${post.views || 0})`}
                     </span>
+                    <Pipe />
                     <span className="whitespace-nowrap shrink-0">
                       {isEn ? `Replies(${replyDisplayCount})` : `评论(${replyDisplayCount})`}
                     </span>
+                    <Pipe />
                     <span className="whitespace-nowrap shrink-0">
                       {isEn ? `Saves(${post.likes || 0})` : `收藏(${post.likes || 0})`}
                     </span>
@@ -283,14 +297,19 @@ const ForumThreadRenderer = ({
                     )}
 
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] theme-text-muted">
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 leading-none">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-none">
                         <span className="whitespace-nowrap shrink-0">
-                          {formatRuneterraTime(reply.created_at, reply.custom_time, lang)}
+                          {isEn
+                            ? `Posted ${formatRuneterraTime(reply.created_at, reply.custom_time, lang)}`
+                            : `发布于${formatRuneterraTime(reply.created_at, reply.custom_time, lang)}`}
                         </span>
                         {rRegion && (
-                          <span className="whitespace-nowrap shrink-0">
-                            {isEn ? `From ${rRegion}` : `来自 ${rRegion}`}
-                          </span>
+                          <>
+                            <Pipe />
+                            <span className="whitespace-nowrap shrink-0">
+                              {isEn ? `From ${rRegion}` : `来自 ${rRegion}`}
+                            </span>
+                          </>
                         )}
                       </div>
                       <div className="flex items-center gap-3 shrink-0">

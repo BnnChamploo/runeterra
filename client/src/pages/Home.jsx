@@ -137,12 +137,12 @@ const Home = ({ creator }) => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg p-0.5 theme-segmented">
+          <div className="inline-flex items-center h-8 rounded-lg p-0.5 theme-segmented">
             {creator && (
               <button
                 type="button"
                 onClick={() => setScope('workspace')}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                className={`h-full px-3 rounded-md text-xs font-semibold inline-flex items-center whitespace-nowrap transition-colors ${
                   scope === 'workspace' ? 'theme-btn-primary' : 'theme-text-secondary hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -152,7 +152,7 @@ const Home = ({ creator }) => {
             <button
               type="button"
               onClick={() => setScope('showcase')}
-              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+              className={`h-full px-3 rounded-md text-xs font-semibold inline-flex items-center whitespace-nowrap transition-colors ${
                 scope === 'showcase' ? 'theme-btn-primary' : 'theme-text-secondary hover:text-[var(--text-primary)]'
               }`}
             >
@@ -162,7 +162,7 @@ const Home = ({ creator }) => {
               <button
                 type="button"
                 onClick={() => setScope('local')}
-                className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                className={`h-full px-3 rounded-md text-xs font-semibold inline-flex items-center whitespace-nowrap transition-colors ${
                   scope === 'local' ? 'theme-btn-primary' : 'theme-text-secondary hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -172,8 +172,8 @@ const Home = ({ creator }) => {
             )}
           </div>
 
-          <label className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium theme-btn-ghost cursor-pointer">
-            <FileJson className="w-3.5 h-3.5" />
+          <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap theme-btn-ghost cursor-pointer">
+            <FileJson className="w-3.5 h-3.5 shrink-0" />
             <span>{t('importJson')}</span>
             <input type="file" accept="application/json,.json" className="hidden" onChange={handleImportJson} />
           </label>
@@ -182,9 +182,9 @@ const Home = ({ creator }) => {
             type="button"
             disabled={displayedPosts.length === 0}
             onClick={() => setShowFeedExport(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold theme-btn-primary disabled:opacity-45"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-xs font-semibold whitespace-nowrap theme-btn-primary disabled:opacity-45"
           >
-            <ImageDown className="w-3.5 h-3.5" />
+            <ImageDown className="w-3.5 h-3.5 shrink-0" />
             <span>{t('exportFeed')}</span>
           </button>
         </div>

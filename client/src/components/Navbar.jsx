@@ -184,9 +184,9 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
 
           <Link
             to="/studio/new"
-            className="flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-lg text-sm font-semibold theme-btn-primary"
+            className="flex items-center gap-1.5 h-8 px-2.5 sm:px-3.5 rounded-lg text-sm font-semibold whitespace-nowrap theme-btn-primary"
           >
-            <Plus className="w-4 h-4" strokeWidth={2.2} />
+            <Plus className="w-4 h-4 shrink-0" strokeWidth={2.2} />
             <span className="hidden sm:inline">{t('newThread')}</span>
           </Link>
 
@@ -196,16 +196,16 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
                 ref={accountTriggerRef}
                 type="button"
                 onClick={() => setShowAccountMenu((v) => !v)}
-                className="flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-lg theme-btn-ghost"
+                className="account-trigger flex items-center gap-1.5"
               >
                 {creator.avatar ? (
                   <img
                     src={creator.avatar}
                     alt={creator.display_name}
-                    className="w-6 h-6 rounded-full object-cover border theme-border"
+                    className="w-7 h-7 md:w-6 md:h-6 rounded-full object-cover border border-[#C9AA71]"
                   />
                 ) : (
-                  <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-[var(--bg-accent-soft)] theme-accent">
+                  <span className="w-7 h-7 md:w-6 md:h-6 rounded-full border border-[#C9AA71] flex items-center justify-center text-xs font-bold bg-[var(--bg-accent-soft)] theme-accent">
                     {(creator.display_name || creator.username || '?')[0].toUpperCase()}
                   </span>
                 )}
@@ -236,17 +236,6 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
                     type="button"
                     onClick={() => {
                       setShowAccountMenu(false);
-                      onOpenCast();
-                    }}
-                    className="w-full sm:hidden flex items-center gap-2 px-3.5 py-2 text-sm theme-dropdown-item"
-                  >
-                    <Users className="w-4 h-4" strokeWidth={1.75} />
-                    <span>{t('cast')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowAccountMenu(false);
                       onLogout();
                     }}
                     className="w-full flex items-center gap-2 px-3.5 py-2 text-sm theme-dropdown-item hover:text-[var(--accent-danger)] border-t theme-divider mt-1 pt-2"
@@ -260,7 +249,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
           ) : (
             <Link
               to="/login"
-              className="px-3 py-1.5 rounded-lg text-sm font-medium theme-btn-ghost"
+              className="inline-flex items-center h-8 px-3 rounded-lg text-sm font-medium whitespace-nowrap theme-btn-ghost"
             >
               {t('signIn')}
             </Link>
@@ -271,89 +260,105 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
       {/* Mobile Board Drawer */}
       {showMobileMenu && (
         <>
-          <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setShowMobileMenu(false)} />
-          <div className="fixed left-0 top-16 bottom-0 w-72 border-r theme-dropdown z-50 lg:hidden overflow-y-auto p-4 space-y-4">
-            <div className="grid grid-cols-2 gap-2 pb-3 border-b theme-divider">
+          <div className="fixed inset-0 bg-black/55 backdrop-blur-xs z-40 lg:hidden" onClick={() => setShowMobileMenu(false)} />
+          <div className="fixed inset-y-0 left-0 w-72 border-r theme-dropdown z-50 lg:hidden flex flex-col">
+            <div className="h-16 px-4 border-b theme-divider flex items-center justify-between shrink-0">
+              <Link to="/" onClick={handleBrandClick} className="group flex items-center py-0.5">
+                <BrandWordmark lang={lang} />
+              </Link>
               <button
                 type="button"
-                onClick={() => {
-                  setShowMobileMenu(false);
-                  onOpenCast();
-                }}
-                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium theme-btn-ghost"
+                onClick={() => setShowMobileMenu(false)}
+                className="p-1.5 rounded-lg theme-nav-util"
+                aria-label="Close"
               >
-                <Users className="w-3.5 h-3.5" />
-                <span>{t('cast')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowMobileMenu(false);
-                  onOpenGuide();
-                }}
-                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium theme-btn-ghost"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                <span>{t('guide')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={toggleLang}
-                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium theme-btn-ghost"
-              >
-                <Languages className="w-3.5 h-3.5" />
-                <span>{lang === 'zh' ? 'English' : '中文'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={toggleTheme}
-                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium theme-btn-ghost"
-              >
-                {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-                <span>{theme === 'dark' ? t('themeLight') : t('themeDark')}</span>
+                <X className="w-5 h-5" />
               </button>
             </div>
 
-            <Link
-              to="/"
-              onClick={() => setShowMobileMenu(false)}
-              className={`block px-3 py-2 rounded-md text-sm font-medium ${
-                !activeCategory ? 'theme-accent-strong bg-[var(--bg-accent-soft)]' : 'theme-dropdown-item'
-              }`}
-            >
-              {t('allBoards')}
-            </Link>
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              <div className="grid grid-cols-2 gap-2 pb-3 border-b theme-divider">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    onOpenCast();
+                  }}
+                  className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-md text-xs font-medium whitespace-nowrap theme-btn-ghost"
+                >
+                  <Users className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('cast')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    onOpenGuide();
+                  }}
+                  className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-md text-xs font-medium whitespace-nowrap theme-btn-ghost"
+                >
+                  <HelpCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{t('guide')}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleLang}
+                  className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-md text-xs font-medium whitespace-nowrap theme-btn-ghost"
+                >
+                  <Languages className="w-3.5 h-3.5 shrink-0" />
+                  <span>{lang === 'zh' ? 'English' : '中文'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="h-9 flex items-center justify-center gap-1.5 px-2.5 rounded-md text-xs font-medium whitespace-nowrap theme-btn-ghost"
+                >
+                  {theme === 'dark' ? <Sun className="w-3.5 h-3.5 shrink-0" /> : <Moon className="w-3.5 h-3.5 shrink-0" />}
+                  <span>{theme === 'dark' ? (lang === 'en' ? 'Light' : '浅色') : (lang === 'en' ? 'Dark' : '深色')}</span>
+                </button>
+              </div>
 
-            {MAIN_BOARD_KEYS.map((boardKey) => {
-              const board = CATEGORIES[boardKey];
-              return (
-                <div key={boardKey} className="space-y-1">
-                  <Link
-                    to={`/?category=${boardKey}`}
-                    onClick={() => setShowMobileMenu(false)}
-                    className={`flex items-center px-3 py-2 rounded-md text-base font-semibold tracking-[0.03em] ${
-                      activeCategory === boardKey ? 'theme-accent-strong bg-[var(--bg-accent-soft)]' : 'theme-text-primary'
-                    }`}
-                  >
-                    <span>{lang === 'en' ? board.enName : board.name}</span>
-                  </Link>
-                  <div className="pl-7 space-y-0.5">
-                    {board.subcategories.map((subKey) => (
-                      <Link
-                        key={subKey}
-                        to={`/?category=${subKey}`}
-                        onClick={() => setShowMobileMenu(false)}
-                        className={`block px-3 py-1.5 rounded-md text-sm ${
-                          activeCategory === subKey ? 'theme-accent-strong bg-[var(--bg-accent-soft)]' : 'theme-text-secondary hover:text-[var(--text-primary)]'
-                        }`}
-                      >
-                        {getCategoryLabel(subKey, lang)}
-                      </Link>
-                    ))}
+              <Link
+                to="/"
+                onClick={() => setShowMobileMenu(false)}
+                className={`block px-3 py-2 rounded-md text-sm font-medium ${
+                  !activeCategory ? 'theme-accent-strong bg-[var(--bg-accent-soft)]' : 'theme-dropdown-item'
+                }`}
+              >
+                {t('allBoards')}
+              </Link>
+
+              {MAIN_BOARD_KEYS.map((boardKey) => {
+                const board = CATEGORIES[boardKey];
+                return (
+                  <div key={boardKey} className="space-y-1">
+                    <Link
+                      to={`/?category=${boardKey}`}
+                      onClick={() => setShowMobileMenu(false)}
+                      className={`flex items-center px-3 py-2 rounded-md text-base font-semibold tracking-[0.03em] ${
+                        activeCategory === boardKey ? 'theme-accent-strong bg-[var(--bg-accent-soft)]' : 'theme-text-primary'
+                      }`}
+                    >
+                      <span>{lang === 'en' ? board.enName : board.name}</span>
+                    </Link>
+                    <div className="pl-7 space-y-0.5">
+                      {board.subcategories.map((subKey) => (
+                        <Link
+                          key={subKey}
+                          to={`/?category=${subKey}`}
+                          onClick={() => setShowMobileMenu(false)}
+                          className={`block px-3 py-1.5 rounded-md text-sm ${
+                            activeCategory === subKey ? 'theme-accent-strong bg-[var(--bg-accent-soft)]' : 'theme-text-secondary hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {getCategoryLabel(subKey, lang)}
+                        </Link>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </>
       )}

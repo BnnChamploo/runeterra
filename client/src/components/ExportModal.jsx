@@ -326,7 +326,7 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
               </label>
 
               <label className="flex items-center justify-between text-xs theme-text-secondary cursor-pointer">
-                <span>{isEn ? 'Footer Signature' : '底部极简角标'}</span>
+                <span>{isEn ? 'Footer Signature' : '页脚署名'}</span>
                 <input type="checkbox" checked={showWatermark} onChange={(e) => setShowWatermark(e.target.checked)} />
               </label>
             </div>
