@@ -107,6 +107,7 @@ export function getCategoryBadgeStyle(category) {
   return {
     backgroundColor: `var(--badge-${main}-bg)`,
     color: `var(--badge-${main}-fg)`,
+    border: `1px solid var(--badge-${main}-border)`,
   };
 }
 

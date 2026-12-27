@@ -2,7 +2,7 @@ import { X, Users, Columns2, ImageDown, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 
 const OnboardingModal = ({ open, onClose, onTrySample, onStartBlank }) => {
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   if (!open) return null;
 
   const isEn = lang === 'en';
@@ -57,14 +57,36 @@ const OnboardingModal = ({ open, onClose, onTrySample, onStartBlank }) => {
                 : '将故事创作与论坛排版、长图导出分离'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-md theme-btn-ghost"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="inline-flex rounded-lg p-0.5 theme-segmented">
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold ${
+                  isEn ? 'theme-btn-primary' : 'theme-text-secondary'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('zh')}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold ${
+                  !isEn ? 'theme-btn-primary' : 'theme-text-secondary'
+                }`}
+              >
+                中文
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-md theme-btn-ghost"
+              aria-label="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-6 grid sm:grid-cols-3 gap-4">

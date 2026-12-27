@@ -77,7 +77,7 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
     await waitForImages(node);
     return domToBlob(node, {
       scale,
-      backgroundColor: exportTheme === 'dark' ? '#0A1428' : '#FFFFFF',
+      backgroundColor: exportTheme === 'dark' ? '#0F0D0B' : '#FFFFFF',
       style: {
         margin: '0',
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif',
@@ -257,6 +257,7 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
                     value={rangeStart}
                     onChange={(e) => setRangeStart(e.target.value)}
                     placeholder="# from"
+                    title={isEn ? 'Start floor number' : '起始楼层号'}
                     className="px-2.5 py-1.5 rounded-md text-xs theme-input"
                   />
                   <input
@@ -265,6 +266,7 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
                     value={rangeEnd}
                     onChange={(e) => setRangeEnd(e.target.value)}
                     placeholder="# to"
+                    title={isEn ? 'End floor number' : '结束楼层号'}
                     className="px-2.5 py-1.5 rounded-md text-xs theme-input"
                   />
                 </div>

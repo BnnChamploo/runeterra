@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { MessageSquare, Eye, Bookmark, Sparkles, Pin, Plus, FileJson } from 'lucide-react';
+import { MapPin, MessageSquare, Eye, Bookmark, Sparkles, Pin, Plus, FileJson } from 'lucide-react';
 import api from '../utils/api';
 import { formatRuneterraTime } from '../utils/runeterraTime';
 import { getAvatarUrl, createAvatarErrorHandler } from '../utils/avatar';
@@ -223,25 +223,25 @@ const Home = ({ creator }) => {
               >
                 <div className="flex flex-wrap items-center gap-2 mb-2">
                   {post.is_pinned && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-bold bg-[var(--accent-gold)] text-[var(--accent-gold-contrast)]">
+                    <span className="badge-pill badge-pin gap-1">
                       <Pin className="w-3 h-3" />
                       {t('pinnedBadge')}
                     </span>
                   )}
                   <span
-                    className="px-2 py-0.5 rounded text-[11px] font-medium"
+                    className="badge-pill"
                     style={getCategoryBadgeStyle(post.category)}
                   >
                     {getCategoryLabel(post.category, lang)}
                   </span>
                   {post.is_showcase && (
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-[var(--bg-teal-soft)] theme-teal">
+                    <span className="badge-pill badge-showcase gap-1">
                       <Sparkles className="w-3 h-3" />
                       {t('showcaseBadge')}
                     </span>
                   )}
                   {post.is_sandbox && (
-                    <span className="px-1.5 py-0.5 rounded text-[11px] font-medium border theme-border theme-text-secondary">
+                    <span className="badge-pill border theme-border theme-text-secondary">
                       {t('sandboxBadge')}
                     </span>
                   )}
@@ -283,9 +283,10 @@ const Home = ({ creator }) => {
                     <span className="whitespace-nowrap">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
                     {regionLabel && (
                       <>
-                        <span className="hidden md:inline opacity-60" aria-hidden="true">·</span>
-                        <span className="hidden md:inline whitespace-nowrap">
-                          {lang === 'en' ? `IP: ${regionLabel}` : `IP ${regionLabel}`}
+                        <span className="hidden md:inline">·</span>
+                        <span className="hidden md:inline-flex items-center gap-1 whitespace-nowrap leading-none">
+                          <MapPin className="w-3 h-3 shrink-0 -translate-y-[0.5px]" strokeWidth={1.9} />
+                          <span>{regionLabel}</span>
                         </span>
                       </>
                     )}

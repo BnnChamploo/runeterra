@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 import { getApiUrl } from '../utils/config';
 import { useLanguage } from '../contexts/LanguageContext';
-import { BrandWordmark } from '../components/BoardIcon';
+import { BrandRule } from '../components/BoardIcon';
 
 const GoogleMark = () => (
   <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" aria-hidden="true">
@@ -57,11 +57,19 @@ const Login = ({ onLogin }) => {
   return (
     <div className="max-w-md mx-auto px-4 py-12">
       <div className="theme-card rounded-2xl border p-7 sm:p-8 space-y-6">
-        <div className="text-center space-y-3">
-          <div className="flex justify-center">
-            <BrandWordmark lang={lang} size="lg" />
+        <div className="text-center">
+          <h1
+            className={`brand-wordmark-text leading-tight ${
+              lang === 'en'
+                ? 'brand-font-en text-xl sm:text-2xl tracking-[0.08em]'
+                : 'brand-font-zh text-[28px] sm:text-[32px] tracking-[0.08em]'
+            }`}
+          >
+            {t('loginTitle')}
+          </h1>
+          <div className="w-36 mx-auto mt-1.5 brand-wordmark-text">
+            <BrandRule />
           </div>
-          <h1 className="text-2xl font-bold text-[#C9AA71]">{t('loginTitle')}</h1>
         </div>
 
         {error && (

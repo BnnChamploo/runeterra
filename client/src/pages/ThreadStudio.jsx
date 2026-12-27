@@ -64,6 +64,18 @@ import RichEditor, { isRichTextEmpty } from '../components/RichEditor';
 import ForumThreadRenderer from '../components/ForumThreadRenderer';
 import ExportModal from '../components/ExportModal';
 
+const MetaField = ({ label, tooltip, children }) => (
+  <label
+    title={tooltip || label}
+    className="flex items-stretch rounded-md border theme-border bg-[var(--bg-input)] overflow-hidden focus-within:border-[#C9AA71] transition-colors min-w-0"
+  >
+    <span className="px-2 py-1 text-[11px] font-medium theme-accent bg-[var(--bg-quote)] border-r theme-border flex items-center whitespace-nowrap select-none shrink-0">
+      {label}
+    </span>
+    {children}
+  </label>
+);
+
 const SortableScriptFloor = ({
   reply,
   index,
@@ -126,6 +138,7 @@ const SortableScriptFloor = ({
             type="number"
             min="1"
             value={reply.floor_number ?? index + 1}
+            title={t('floorNumLabel')}
             onChange={(e) => onChange(reply.id, { floor_number: parseInt(e.target.value, 10) || index + 1 })}
             className="w-12 px-1.5 py-0.5 rounded text-xs font-mono theme-input text-center"
           />
@@ -209,57 +222,74 @@ const SortableScriptFloor = ({
       {/* Collapsible metadata drawer */}
       {showMeta && (
         <div
-          className="px-3 py-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2 border-b theme-divider bg-[var(--bg-input)]"
+          className="px-3 py-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2 border-b theme-divider bg-[var(--bg-quote)]"
           onClick={(e) => e.stopPropagation()}
         >
-          <input
-            type="text"
-            value={reply.custom_time || ''}
-            onChange={(e) => onChange(reply.id, { custom_time: e.target.value })}
-            placeholder="YY-MM-DD HH:mm"
-            className="px-2 py-1 rounded text-xs theme-input"
-          />
-          <select
-            value={reply.region || ''}
-            onChange={(e) => onChange(reply.id, { region: e.target.value })}
-            className="px-2 py-1 rounded text-xs theme-input"
-          >
-            <option value="">{t('regionLabel')}</option>
-            {REGIONS.map((r) => (
-              <option key={r.cn} value={lang === 'en' ? r.en : r.cn}>
-                {lang === 'en' ? r.en : r.cn}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={reply.user_rank || ''}
-            onChange={(e) => onChange(reply.id, { user_rank: e.target.value })}
-            placeholder={t('rankLabel')}
-            className="px-2 py-1 rounded text-xs theme-input"
-          />
-          <input
-            type="text"
-            value={reply.user_title || ''}
-            onChange={(e) => onChange(reply.id, { user_title: e.target.value })}
-            placeholder={t('titleLabel')}
-            className="px-2 py-1 rounded text-xs theme-input"
-          />
-          <input
-            type="text"
-            value={reply.user_identity || ''}
-            onChange={(e) => onChange(reply.id, { user_identity: e.target.value })}
-            placeholder={t('identityLabel')}
-            className="px-2 py-1 rounded text-xs theme-input"
-          />
-          <input
-            type="number"
-            min="0"
-            value={reply.likes || 0}
-            onChange={(e) => onChange(reply.id, { likes: parseInt(e.target.value, 10) || 0 })}
-            placeholder={t('likes')}
-            className="px-2 py-1 rounded text-xs theme-input"
-          />
+          <MetaField label={lang === 'en' ? 'Time' : '时间'} tooltip={t('timeLabel')}>
+            <input
+              type="text"
+              value={reply.custom_time || ''}
+              onChange={(e) => onChange(reply.id, { custom_time: e.target.value })}
+              placeholder="YY-MM-DD HH:mm"
+              title={t('timeLabel')}
+              className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
+            />
+          </MetaField>
+          <MetaField label={lang === 'en' ? 'Region' : '地区'} tooltip={t('regionLabel')}>
+            <select
+              value={reply.region || ''}
+              onChange={(e) => onChange(reply.id, { region: e.target.value })}
+              title={t('regionLabel')}
+              className="flex-1 min-w-0 px-2 py-1 text-xs bg-[var(--bg-input)] theme-text-primary outline-none"
+            >
+              <option value="">{lang === 'en' ? 'None' : '无'}</option>
+              {REGIONS.map((r) => (
+                <option key={r.cn} value={lang === 'en' ? r.en : r.cn}>
+                  {lang === 'en' ? r.en : r.cn}
+                </option>
+              ))}
+            </select>
+          </MetaField>
+          <MetaField label={lang === 'en' ? 'Rank' : '段位'} tooltip={t('rankLabel')}>
+            <input
+              type="text"
+              value={reply.user_rank || ''}
+              onChange={(e) => onChange(reply.id, { user_rank: e.target.value })}
+              placeholder={t('rankLabel')}
+              title={t('rankLabel')}
+              className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
+            />
+          </MetaField>
+          <MetaField label={lang === 'en' ? 'Title' : '头衔'} tooltip={t('titleLabel')}>
+            <input
+              type="text"
+              value={reply.user_title || ''}
+              onChange={(e) => onChange(reply.id, { user_title: e.target.value })}
+              placeholder={t('titleLabel')}
+              title={t('titleLabel')}
+              className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
+            />
+          </MetaField>
+          <MetaField label={lang === 'en' ? 'Role' : '身份'} tooltip={t('identityLabel')}>
+            <input
+              type="text"
+              value={reply.user_identity || ''}
+              onChange={(e) => onChange(reply.id, { user_identity: e.target.value })}
+              placeholder={t('identityLabel')}
+              title={t('identityLabel')}
+              className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
+            />
+          </MetaField>
+          <MetaField label={lang === 'en' ? 'Likes' : '赞'} tooltip={t('likes')}>
+            <input
+              type="number"
+              min="0"
+              value={reply.likes || 0}
+              onChange={(e) => onChange(reply.id, { likes: parseInt(e.target.value, 10) || 0 })}
+              title={t('likes')}
+              className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
+            />
+          </MetaField>
         </div>
       )}
 
@@ -938,6 +968,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                 value={post.title}
                 onChange={(e) => setPost((p) => ({ ...p, title: e.target.value }))}
                 placeholder={t('titlePlaceholder')}
+                title={t('titlePlaceholder')}
                 className="w-full px-3 py-2 rounded-lg text-base font-semibold theme-input"
               />
 
@@ -1011,77 +1042,99 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
               </div>
 
               {showOpMeta && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 rounded-lg border theme-divider bg-[var(--bg-input)]">
-                  <input
-                    type="text"
-                    value={post.custom_time || ''}
-                    onChange={(e) => setPost((p) => ({ ...p, custom_time: e.target.value }))}
-                    placeholder="YY-MM-DD HH:mm"
-                    className="px-2 py-1.5 rounded text-xs theme-input"
-                  />
-                  <select
-                    value={post.region || ''}
-                    onChange={(e) => setPost((p) => ({ ...p, region: e.target.value }))}
-                    className="px-2 py-1.5 rounded text-xs theme-input"
-                  >
-                    <option value="">{t('regionLabel')}</option>
-                    {REGIONS.map((r) => (
-                      <option key={r.cn} value={isEn ? r.en : r.cn}>
-                        {isEn ? r.en : r.cn}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={post.user_rank || ''}
-                    onChange={(e) => setPost((p) => ({ ...p, user_rank: e.target.value }))}
-                    placeholder={t('rankLabel')}
-                    className="px-2 py-1.5 rounded text-xs theme-input"
-                  />
-                  <input
-                    type="text"
-                    value={post.user_title || ''}
-                    onChange={(e) => setPost((p) => ({ ...p, user_title: e.target.value }))}
-                    placeholder={t('titleLabel')}
-                    className="px-2 py-1.5 rounded text-xs theme-input"
-                  />
-                  <input
-                    type="text"
-                    value={post.user_identity || ''}
-                    onChange={(e) => setPost((p) => ({ ...p, user_identity: e.target.value }))}
-                    placeholder={t('identityLabel')}
-                    className="px-2 py-1.5 rounded text-xs theme-input"
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    value={post.views ?? 0}
-                    onChange={(e) => setPost((p) => ({ ...p, views: parseInt(e.target.value, 10) || 0 }))}
-                    placeholder={t('views')}
-                    className="px-2 py-1.5 rounded text-xs theme-input"
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    value={post.likes ?? 0}
-                    onChange={(e) => setPost((p) => ({ ...p, likes: parseInt(e.target.value, 10) || 0 }))}
-                    placeholder={t('bookmarks')}
-                    className="px-2 py-1.5 rounded text-xs theme-input"
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    value={post.custom_replies_count ?? ''}
-                    onChange={(e) =>
-                      setPost((p) => ({
-                        ...p,
-                        custom_replies_count: e.target.value === '' ? null : parseInt(e.target.value, 10) || 0,
-                      }))
-                    }
-                    placeholder={t('virtualRepliesLabel')}
-                    className="px-2 py-1.5 rounded text-xs theme-input"
-                  />
-                  <label className="flex items-center gap-1.5 text-xs theme-text-secondary col-span-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-lg border theme-divider bg-[var(--bg-quote)]">
+                  <MetaField label={isEn ? 'Time' : '时间'} tooltip={t('timeLabel')}>
+                    <input
+                      type="text"
+                      value={post.custom_time || ''}
+                      onChange={(e) => setPost((p) => ({ ...p, custom_time: e.target.value }))}
+                      placeholder="YY-MM-DD HH:mm"
+                      title={t('timeLabel')}
+                      className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <MetaField label={isEn ? 'Region' : '地区'} tooltip={t('regionLabel')}>
+                    <select
+                      value={post.region || ''}
+                      onChange={(e) => setPost((p) => ({ ...p, region: e.target.value }))}
+                      title={t('regionLabel')}
+                      className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-[var(--bg-input)] theme-text-primary outline-none"
+                    >
+                      <option value="">{isEn ? 'None' : '无'}</option>
+                      {REGIONS.map((r) => (
+                        <option key={r.cn} value={isEn ? r.en : r.cn}>
+                          {isEn ? r.en : r.cn}
+                        </option>
+                      ))}
+                    </select>
+                  </MetaField>
+                  <MetaField label={isEn ? 'Rank' : '段位'} tooltip={t('rankLabel')}>
+                    <input
+                      type="text"
+                      value={post.user_rank || ''}
+                      onChange={(e) => setPost((p) => ({ ...p, user_rank: e.target.value }))}
+                      placeholder={t('rankLabel')}
+                      title={t('rankLabel')}
+                      className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <MetaField label={isEn ? 'Title' : '头衔'} tooltip={t('titleLabel')}>
+                    <input
+                      type="text"
+                      value={post.user_title || ''}
+                      onChange={(e) => setPost((p) => ({ ...p, user_title: e.target.value }))}
+                      placeholder={t('titleLabel')}
+                      title={t('titleLabel')}
+                      className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <MetaField label={isEn ? 'Role' : '身份'} tooltip={t('identityLabel')}>
+                    <input
+                      type="text"
+                      value={post.user_identity || ''}
+                      onChange={(e) => setPost((p) => ({ ...p, user_identity: e.target.value }))}
+                      placeholder={t('identityLabel')}
+                      title={t('identityLabel')}
+                      className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <MetaField label={isEn ? 'Views' : '浏览'} tooltip={t('views')}>
+                    <input
+                      type="number"
+                      min="0"
+                      value={post.views ?? 0}
+                      onChange={(e) => setPost((p) => ({ ...p, views: parseInt(e.target.value, 10) || 0 }))}
+                      title={t('views')}
+                      className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <MetaField label={isEn ? 'Saves' : '收藏'} tooltip={t('bookmarks')}>
+                    <input
+                      type="number"
+                      min="0"
+                      value={post.likes ?? 0}
+                      onChange={(e) => setPost((p) => ({ ...p, likes: parseInt(e.target.value, 10) || 0 }))}
+                      title={t('bookmarks')}
+                      className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <MetaField label={isEn ? 'Replies' : '评论'} tooltip={t('virtualRepliesLabel')}>
+                    <input
+                      type="number"
+                      min="0"
+                      value={post.custom_replies_count ?? ''}
+                      onChange={(e) =>
+                        setPost((p) => ({
+                          ...p,
+                          custom_replies_count: e.target.value === '' ? null : parseInt(e.target.value, 10) || 0,
+                        }))
+                      }
+                      placeholder={isEn ? 'Auto' : '自动'}
+                      title={t('virtualRepliesLabel')}
+                      className="flex-1 min-w-0 px-2 py-1.5 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <label className="flex items-center gap-1.5 px-2 text-xs theme-text-secondary cursor-pointer" title={t('pinnedLabel')}>
                     <input
                       type="checkbox"
                       checked={Boolean(post.is_pinned)}
@@ -1269,46 +1322,61 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
 
               {composerShowMeta && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  <input
-                    type="text"
-                    value={composerMeta.custom_time}
-                    onChange={(e) => setComposerMeta({ ...composerMeta, custom_time: e.target.value })}
-                    placeholder="YY-MM-DD HH:mm"
-                    className="px-2 py-1 rounded text-xs theme-input"
-                  />
-                  <select
-                    value={composerMeta.region}
-                    onChange={(e) => setComposerMeta({ ...composerMeta, region: e.target.value })}
-                    className="px-2 py-1 rounded text-xs theme-input"
-                  >
-                    <option value="">{t('regionLabel')}</option>
-                    {REGIONS.map((r) => (
-                      <option key={r.cn} value={isEn ? r.en : r.cn}>
-                        {isEn ? r.en : r.cn}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={composerMeta.user_rank}
-                    onChange={(e) => setComposerMeta({ ...composerMeta, user_rank: e.target.value })}
-                    placeholder={t('rankLabel')}
-                    className="px-2 py-1 rounded text-xs theme-input"
-                  />
-                  <input
-                    type="text"
-                    value={composerMeta.user_title}
-                    onChange={(e) => setComposerMeta({ ...composerMeta, user_title: e.target.value })}
-                    placeholder={t('titleLabel')}
-                    className="px-2 py-1 rounded text-xs theme-input"
-                  />
-                  <input
-                    type="text"
-                    value={composerMeta.user_identity}
-                    onChange={(e) => setComposerMeta({ ...composerMeta, user_identity: e.target.value })}
-                    placeholder={t('identityLabel')}
-                    className="px-2 py-1 rounded text-xs theme-input"
-                  />
+                  <MetaField label={isEn ? 'Time' : '时间'} tooltip={t('timeLabel')}>
+                    <input
+                      type="text"
+                      value={composerMeta.custom_time}
+                      onChange={(e) => setComposerMeta({ ...composerMeta, custom_time: e.target.value })}
+                      placeholder="YY-MM-DD HH:mm"
+                      title={t('timeLabel')}
+                      className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <MetaField label={isEn ? 'Region' : '地区'} tooltip={t('regionLabel')}>
+                    <select
+                      value={composerMeta.region}
+                      onChange={(e) => setComposerMeta({ ...composerMeta, region: e.target.value })}
+                      title={t('regionLabel')}
+                      className="flex-1 min-w-0 px-2 py-1 text-xs bg-[var(--bg-input)] theme-text-primary outline-none"
+                    >
+                      <option value="">{isEn ? 'None' : '无'}</option>
+                      {REGIONS.map((r) => (
+                        <option key={r.cn} value={isEn ? r.en : r.cn}>
+                          {isEn ? r.en : r.cn}
+                        </option>
+                      ))}
+                    </select>
+                  </MetaField>
+                  <MetaField label={isEn ? 'Rank' : '段位'} tooltip={t('rankLabel')}>
+                    <input
+                      type="text"
+                      value={composerMeta.user_rank}
+                      onChange={(e) => setComposerMeta({ ...composerMeta, user_rank: e.target.value })}
+                      placeholder={t('rankLabel')}
+                      title={t('rankLabel')}
+                      className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <MetaField label={isEn ? 'Title' : '头衔'} tooltip={t('titleLabel')}>
+                    <input
+                      type="text"
+                      value={composerMeta.user_title}
+                      onChange={(e) => setComposerMeta({ ...composerMeta, user_title: e.target.value })}
+                      placeholder={t('titleLabel')}
+                      title={t('titleLabel')}
+                      className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
+                  <MetaField label={isEn ? 'Role' : '身份'} tooltip={t('identityLabel')}>
+                    <input
+                      type="text"
+                      value={composerMeta.user_identity}
+                      onChange={(e) => setComposerMeta({ ...composerMeta, user_identity: e.target.value })}
+                      placeholder={t('identityLabel')}
+                      title={t('identityLabel')}
+                      className="flex-1 min-w-0 px-2 py-1 text-xs bg-transparent theme-text-primary outline-none"
+                    />
+                  </MetaField>
                 </div>
               )}
 
@@ -1318,7 +1386,6 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
                 placeholder={t('replyPlaceholder')}
                 minHeight={64}
                 compact
-                showToolbar={false}
                 canUploadCloud={Boolean(creator && !isSandbox)}
                 onKeyDown={(e) => {
                   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {

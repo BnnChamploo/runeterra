@@ -16,7 +16,7 @@ import {
 import { useTheme } from '../contexts/ThemeContext';
 import { useLanguage } from '../contexts/LanguageContext';
 import { CATEGORIES, MAIN_BOARD_KEYS, getCategoryLabel } from '../utils/constants';
-import { BoardIcon, BrandWordmark } from './BoardIcon';
+import { BrandWordmark } from './BoardIcon';
 
 const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
   const location = useLocation();
@@ -72,7 +72,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
     <nav className="theme-nav sticky top-0 z-40 border-b-2 border-[#C9AA71] shadow-lg">
       <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
         {/* Left: Mobile toggle + Brand + Boards */}
-        <div className="flex items-center gap-2 sm:gap-6 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-8 min-w-0">
           <button
             type="button"
             onClick={() => setShowMobileMenu((v) => !v)}
@@ -87,7 +87,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
           </Link>
 
           {/* Desktop board dropdowns */}
-          <div className="hidden lg:flex items-center gap-0.5">
+          <div className="hidden lg:flex items-center gap-1">
             {MAIN_BOARD_KEYS.map((boardKey) => {
               const board = CATEGORIES[boardKey];
               const active = isBoardActive(boardKey);
@@ -100,13 +100,12 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
                 >
                   <Link
                     to={`/?category=${boardKey}`}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
+                    className={`flex items-center px-3.5 py-1.5 rounded-lg text-[16.5px] font-semibold tracking-[0.04em] transition-colors ${
                       active
                         ? 'theme-accent-strong bg-[var(--bg-accent-soft)]'
                         : 'theme-text-secondary hover:bg-[var(--bg-accent-soft)] hover:text-[var(--accent-gold-strong)]'
                     }`}
                   >
-                    <BoardIcon iconKey={board.icon} className="w-3.5 h-3.5" />
                     <span>{lang === 'en' ? board.enName : board.name}</span>
                   </Link>
 
@@ -320,11 +319,10 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
                   <Link
                     to={`/?category=${boardKey}`}
                     onClick={() => setShowMobileMenu(false)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-semibold ${
+                    className={`flex items-center px-3 py-2 rounded-md text-base font-semibold tracking-[0.03em] ${
                       activeCategory === boardKey ? 'theme-accent-strong bg-[var(--bg-accent-soft)]' : 'theme-text-primary'
                     }`}
                   >
-                    <BoardIcon iconKey={board.icon} className="w-4 h-4 theme-accent" />
                     <span>{lang === 'en' ? board.enName : board.name}</span>
                   </Link>
                   <div className="pl-7 space-y-0.5">
