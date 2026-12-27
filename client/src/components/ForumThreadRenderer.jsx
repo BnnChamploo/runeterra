@@ -1,4 +1,4 @@
-import { Eye, MessageSquare, Bookmark, CornerDownRight, ThumbsUp } from 'lucide-react';
+import { CornerDownRight, ThumbsUp } from 'lucide-react';
 import { formatRuneterraTime } from '../utils/runeterraTime';
 import { getAvatarUrl, createAvatarErrorHandler } from '../utils/avatar';
 import { highlightMentionsSimple } from '../utils/highlightMentions';
@@ -111,7 +111,7 @@ const ForumThreadRenderer = ({
           className="p-4 sm:p-5 border-b"
           style={{ backgroundColor: 'var(--bg-card-solid)', borderColor: 'var(--border-subtle)' }}
         >
-          <div className="flex flex-wrap items-center gap-2 mb-3.5">
+          <div className="flex flex-wrap items-center gap-2 mb-2">
             {post.is_pinned && (
               <span className="badge-pill badge-pin">
                 {isEn ? 'PIN' : '置顶'}
@@ -123,13 +123,14 @@ const ForumThreadRenderer = ({
             >
               {getCategoryLabel(post.category, lang)}
             </span>
-            <h1 className="flex-1 min-w-[180px] text-lg sm:text-xl font-bold leading-snug theme-text-primary">
-              {post.title || (isEn ? 'Untitled Story' : '未命名帖子')}
-            </h1>
             {sliceLabel && (
-              <span className="text-[11px] theme-text-muted font-mono whitespace-nowrap shrink-0">{sliceLabel}</span>
+              <span className="ml-auto text-[11px] theme-text-muted font-mono whitespace-nowrap shrink-0">{sliceLabel}</span>
             )}
           </div>
+
+          <h1 className="text-lg sm:text-xl font-bold leading-snug mb-3.5 theme-text-primary">
+            {post.title || (isEn ? 'Untitled Story' : '未命名帖子')}
+          </h1>
 
           {/* Author meta bar */}
           <div className="flex items-start gap-2.5 mb-4">
@@ -150,20 +151,17 @@ const ForumThreadRenderer = ({
                   </span>
                 )}
                 {showStats && (
-                  <span className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0">
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="w-3 h-3 shrink-0" />
-                      <span>{post.views || 0}</span>
+                  <>
+                    <span className="whitespace-nowrap shrink-0">
+                      {isEn ? `Views(${post.views || 0})` : `浏览量(${post.views || 0})`}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <MessageSquare className="w-3 h-3 shrink-0" />
-                      <span>{replyDisplayCount}</span>
+                    <span className="whitespace-nowrap shrink-0">
+                      {isEn ? `Replies(${replyDisplayCount})` : `评论(${replyDisplayCount})`}
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Bookmark className="w-3 h-3 shrink-0" />
-                      <span>{post.likes || 0}</span>
+                    <span className="whitespace-nowrap shrink-0">
+                      {isEn ? `Saves(${post.likes || 0})` : `收藏(${post.likes || 0})`}
                     </span>
-                  </span>
+                  </>
                 )}
               </div>
             </div>

@@ -177,9 +177,9 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
         </div>
 
         {/* Content */}
-        <div className="flex-1 grid md:grid-cols-[300px_1fr] min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col md:grid md:grid-cols-[300px_1fr] min-h-0 overflow-y-auto md:overflow-hidden">
           {/* Controls */}
-          <div className="p-5 border-r theme-divider space-y-5 overflow-y-auto">
+          <div className="p-4 sm:p-5 border-b md:border-b-0 md:border-r theme-divider space-y-4 sm:space-y-5 md:overflow-y-auto shrink-0">
             {/* Width */}
             <div className="space-y-2">
               <div className="text-xs font-semibold theme-text-secondary">{isEn ? 'Canvas Width' : '画布宽度'}</div>
@@ -370,43 +370,45 @@ const ExportModal = ({ open, onClose, post, replies = [], lang = 'zh', initialTh
           </div>
 
           {/* Preview Stage */}
-          <div className="overflow-auto p-5 sm:p-7 flex flex-col items-center gap-6 bg-[var(--bg-canvas)]">
-            {slices.map((slice, idx) => (
-              <div key={idx} className="flex flex-col items-center gap-2">
-                {slices.length > 1 && (
-                  <div className="w-full flex items-center justify-between text-xs theme-text-muted px-1">
-                    <span>
-                      {isEn ? `Slice ${idx + 1} / ${slices.length}` : `切片 ${idx + 1} / ${slices.length}`}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={exporting}
-                      onClick={() => handleDownloadSingleSlice(idx)}
-                      className="inline-flex items-center gap-1 theme-accent hover:underline"
-                    >
-                      <Download className="w-3 h-3" />
-                      PNG
-                    </button>
+          <div className="overflow-x-auto md:overflow-auto p-4 sm:p-7 bg-[var(--bg-canvas)]">
+            <div className="w-fit mx-auto space-y-6">
+              {slices.map((slice, idx) => (
+                <div key={idx} className="flex flex-col items-center gap-2">
+                  {slices.length > 1 && (
+                    <div className="w-full flex items-center justify-between text-xs theme-text-muted px-1">
+                      <span>
+                        {isEn ? `Slice ${idx + 1} / ${slices.length}` : `切片 ${idx + 1} / ${slices.length}`}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={exporting}
+                        onClick={() => handleDownloadSingleSlice(idx)}
+                        className="inline-flex items-center gap-1 theme-accent hover:underline"
+                      >
+                        <Download className="w-3 h-3" />
+                        PNG
+                      </button>
+                    </div>
+                  )}
+                  <div
+                    ref={(el) => { stageRefs.current[idx] = el; }}
+                    style={{ width: `${width}px` }}
+                  >
+                    <ForumThreadRenderer
+                      post={post}
+                      replies={slice.replies}
+                      lang={lang}
+                      themeOverride={exportTheme}
+                      includeOP={slice.includeOP}
+                      continuationHeader={slice.continuationHeader}
+                      sliceLabel={slice.label}
+                      showStats={showStats}
+                      showWatermark={showWatermark}
+                    />
                   </div>
-                )}
-                <div
-                  ref={(el) => { stageRefs.current[idx] = el; }}
-                  style={{ width: `${width}px` }}
-                >
-                  <ForumThreadRenderer
-                    post={post}
-                    replies={slice.replies}
-                    lang={lang}
-                    themeOverride={exportTheme}
-                    includeOP={slice.includeOP}
-                    continuationHeader={slice.continuationHeader}
-                    sliceLabel={slice.label}
-                    showStats={showStats}
-                    showWatermark={showWatermark}
-                  />
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </div>

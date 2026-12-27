@@ -835,7 +835,7 @@ const ThreadStudio = ({ creator, characters, onCharactersChange, isNew = false }
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {creator?.is_admin && !isSandbox && (
+          {creator?.username === 'Banana Skywalker' && creator?.is_admin && !isSandbox && (
             <button
               type="button"
               onClick={() => setPost((p) => ({ ...p, is_showcase: !p.is_showcase }))}

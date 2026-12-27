@@ -44,9 +44,12 @@ const OnboardingModal = ({ open, onClose, onTrySample, onStartBlank }) => {
       ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-xs">
-      <div className="w-full max-w-2xl rounded-2xl border theme-card overflow-hidden">
-        <div className="flex items-center justify-between px-6 py-4 border-b theme-divider">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/65 backdrop-blur-xs">
+      <div
+        className="w-full max-w-2xl max-h-[88vh] rounded-2xl border theme-card flex flex-col overflow-hidden"
+        style={{ maxHeight: '88dvh' }}
+      >
+        <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b theme-divider">
           <div>
             <h2 className="text-xl font-bold font-display theme-accent">
               {isEn ? 'Bandle Forest Story Studio' : '班德尔密林 · 叙事工坊'}
@@ -89,7 +92,7 @@ const OnboardingModal = ({ open, onClose, onTrySample, onStartBlank }) => {
           </div>
         </div>
 
-        <div className="p-6 grid sm:grid-cols-3 gap-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 grid sm:grid-cols-3 gap-3 sm:gap-4">
           {steps.map(({ icon: Icon, title, desc }) => (
             <div key={title} className="rounded-xl border theme-elevated p-4 space-y-2.5">
               <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-[var(--bg-accent-soft)] theme-accent">
@@ -101,7 +104,7 @@ const OnboardingModal = ({ open, onClose, onTrySample, onStartBlank }) => {
           ))}
         </div>
 
-        <div className="px-6 py-4 border-t theme-divider flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 sm:py-4 border-t theme-divider flex flex-col sm:flex-row items-center justify-between gap-3">
           <span className="text-xs theme-text-muted">
             {isEn
               ? 'No login required to try in Local Sandbox.'

@@ -111,7 +111,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
 
                   {hoveredBoard === boardKey && (
                     <div className="absolute left-0 top-full pt-1.5 z-50">
-                      <div className="w-48 rounded-lg border theme-dropdown py-1.5">
+                      <div className="w-44 rounded-lg border theme-dropdown overflow-hidden">
                         {board.subcategories.map((subKey) => {
                           const subActive = activeCategory === subKey;
                           return (
@@ -119,15 +119,11 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
                               key={subKey}
                               to={`/?category=${subKey}`}
                               onClick={() => setHoveredBoard(null)}
-                              className={`flex items-center gap-2 px-3.5 py-2 text-sm transition-colors ${
+                              className={`block px-4 py-2.5 text-sm transition-colors ${
                                 subActive ? 'theme-accent-strong bg-[var(--bg-accent-soft)]' : 'theme-dropdown-item'
                               }`}
                             >
-                              <span
-                                className="w-1.5 h-1.5 rounded-full shrink-0"
-                                style={{ backgroundColor: subActive ? 'var(--accent-gold)' : 'var(--text-muted)' }}
-                              />
-                              <span>{getCategoryLabel(subKey, lang)}</span>
+                              {getCategoryLabel(subKey, lang)}
                             </Link>
                           );
                         })}
@@ -156,7 +152,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
             <button
               type="button"
               onClick={onOpenGuide}
-              className="p-2 rounded-lg theme-nav-util"
+              className="p-1.5 sm:p-2 rounded-lg theme-nav-util"
               title={t('guide')}
               aria-label={t('guide')}
             >
@@ -166,7 +162,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
             <button
               type="button"
               onClick={toggleLang}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold theme-nav-util"
+              className="hidden sm:flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold theme-nav-util"
               title="Switch Language"
             >
               <Languages className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -176,7 +172,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg theme-nav-util"
+              className="hidden sm:flex p-2 rounded-lg theme-nav-util"
               title={theme === 'dark' ? t('themeLight') : t('themeDark')}
               aria-label={theme === 'dark' ? t('themeLight') : t('themeDark')}
             >
@@ -184,7 +180,7 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
             </button>
           </div>
 
-          <div className="h-5 w-px bg-[var(--border-subtle)] mx-1" aria-hidden="true" />
+          <div className="hidden sm:block h-5 w-px bg-[var(--border-subtle)] mx-1" aria-hidden="true" />
 
           <Link
             to="/studio/new"
@@ -277,16 +273,16 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
         <>
           <div className="fixed inset-0 bg-black/50 z-40 lg:hidden" onClick={() => setShowMobileMenu(false)} />
           <div className="fixed left-0 top-16 bottom-0 w-72 border-r theme-dropdown z-50 lg:hidden overflow-y-auto p-4 space-y-4">
-            <div className="flex items-center gap-2 pb-3 border-b theme-divider">
+            <div className="grid grid-cols-2 gap-2 pb-3 border-b theme-divider">
               <button
                 type="button"
                 onClick={() => {
                   setShowMobileMenu(false);
                   onOpenCast();
                 }}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-sm theme-btn-ghost"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium theme-btn-ghost"
               >
-                <Users className="w-4 h-4" />
+                <Users className="w-3.5 h-3.5" />
                 <span>{t('cast')}</span>
               </button>
               <button
@@ -295,10 +291,26 @@ const Navbar = ({ creator, onLogout, onOpenCast, onOpenGuide }) => {
                   setShowMobileMenu(false);
                   onOpenGuide();
                 }}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-sm theme-btn-ghost"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium theme-btn-ghost"
               >
-                <HelpCircle className="w-4 h-4" />
+                <HelpCircle className="w-3.5 h-3.5" />
                 <span>{t('guide')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium theme-btn-ghost"
+              >
+                <Languages className="w-3.5 h-3.5" />
+                <span>{lang === 'zh' ? 'English' : '中文'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-xs font-medium theme-btn-ghost"
+              >
+                {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                <span>{theme === 'dark' ? t('themeLight') : t('themeDark')}</span>
               </button>
             </div>
 

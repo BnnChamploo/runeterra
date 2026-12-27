@@ -536,6 +536,9 @@ function signCreatorToken(creator) {
   );
 }
 
+const canManageShowcase = (creator) =>
+  Boolean(creator && creator.is_admin && creator.username === ADMIN_USERNAME);
+
 function sanitizeCreator(row, oauthProviders = []) {
   return {
     id: row.id,
@@ -1278,8 +1281,13 @@ app.get('/api/posts', optionalCreator, async (req, res) => {
     const mainCat = CATEGORIES[category];
     if (mainCat && mainCat.subcategories && mainCat.subcategories.length > 0) {
       const allKeys = [category, ...mainCat.subcategories];
+      if (category === 'gossip' && !allKeys.includes('gossip_bomb')) {
+        allKeys.push('gossip_bomb');
+      }
       conditions.push(`p.category IN (${allKeys.map(() => '?').join(',')})`);
       params.push(...allKeys);
+    } else if (category === 'gossip_melon') {
+      conditions.push("p.category IN ('gossip_melon', 'gossip_bomb')");
     } else {
       conditions.push('p.category = ?');
       params.push(category);
@@ -1362,7 +1370,7 @@ app.post('/api/posts', authenticateCreator, async (req, res) => {
   try {
     const isAnon = Boolean(is_anonymous);
     const speakerId = await resolveOrCreateSpeakerId(req.creator.id, user_id, custom_username, isAnon);
-    const showcaseFlag = req.creator.is_admin && is_showcase ? 1 : 0;
+    const showcaseFlag = canManageShowcase(req.creator) && is_showcase ? 1 : 0;
     const threadLang = lang === 'en' ? 'en' : 'zh';
 
     const result = await dbRun(
@@ -1461,7 +1469,7 @@ app.put('/api/posts/:id/studio-save', authenticateCreator, async (req, res) => {
         postPayload.custom_username,
         isAnon
       );
-      const showcaseFlag = req.creator.is_admin && postPayload.is_showcase !== undefined
+      const showcaseFlag = canManageShowcase(req.creator) && postPayload.is_showcase !== undefined
         ? (postPayload.is_showcase ? 1 : 0)
         : existing.is_showcase;
       const threadLang = postPayload.lang === 'en' || postPayload.lang === 'zh' ? postPayload.lang : existing.lang;
@@ -1641,7 +1649,7 @@ app.put('/api/posts/:id', authenticateCreator, async (req, res) => {
     if (b.is_pinned !== undefined) { updates.push('is_pinned = ?'); values.push(b.is_pinned ? 1 : 0); }
     if (b.sort_order !== undefined) { updates.push('sort_order = ?'); values.push(Number(b.sort_order || 0)); }
     if (b.lang === 'en' || b.lang === 'zh') { updates.push('lang = ?'); values.push(b.lang); }
-    if (req.creator.is_admin && b.is_showcase !== undefined) { updates.push('is_showcase = ?'); values.push(b.is_showcase ? 1 : 0); }
+    if (canManageShowcase(req.creator) && b.is_showcase !== undefined) { updates.push('is_showcase = ?'); values.push(b.is_showcase ? 1 : 0); }
     if (b.custom_replies_count !== undefined) {
       if (b.custom_replies_count === null || b.custom_replies_count === '') {
         updates.push('custom_replies_count = NULL');

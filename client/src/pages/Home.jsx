@@ -76,7 +76,11 @@ const Home = ({ creator }) => {
   const displayedPosts = useMemo(() => {
     let list = [...posts];
     if (category && scope === 'local') {
-      list = list.filter((p) => p.category === category || p.category?.startsWith(`${category}_`));
+      list = list.filter((p) => {
+        if (category === 'gossip') return p.category?.startsWith('gossip');
+        if (category === 'gossip_melon') return p.category === 'gossip_melon' || p.category === 'gossip_bomb';
+        return p.category === category || p.category?.startsWith(`${category}_`);
+      });
     }
     if (scope === 'showcase' && langFilter !== 'all') {
       list = list.filter((p) => (p.lang || 'zh') === langFilter);
@@ -122,7 +126,13 @@ const Home = ({ creator }) => {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold font-display theme-accent">
-            {category ? getCategoryLabel(category, lang) : scope === 'showcase' ? t('showcase') : scope === 'local' ? t('localSandbox') : t('myStories')}
+            {category
+              ? getCategoryLabel(category, lang)
+              : scope === 'showcase'
+              ? t('showcase')
+              : scope === 'local'
+              ? creator ? t('unsyncedDrafts') : t('myStories')
+              : t('myStories')}
           </h1>
         </div>
 
@@ -156,7 +166,8 @@ const Home = ({ creator }) => {
                   scope === 'local' ? 'theme-btn-primary' : 'theme-text-secondary hover:text-[var(--text-primary)]'
                 }`}
               >
-                {t('localSandbox')}{sandboxDrafts.length > 0 ? ` (${sandboxDrafts.length})` : ''}
+                {creator ? t('unsyncedDrafts') : t('myStories')}
+                {sandboxDrafts.length > 0 ? ` (${sandboxDrafts.length})` : ''}
               </button>
             )}
           </div>
@@ -269,40 +280,38 @@ const Home = ({ creator }) => {
                 </p>
 
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs theme-text-muted">
-                  <div className="flex items-center gap-2 min-w-0">
-                    {avatarUrl ? (
-                      <div className="relative w-5 h-5 shrink-0">
-                        <img
-                          src={avatarUrl}
-                          alt={speakerName}
-                          className="w-5 h-5 rounded-full object-cover border border-[#C9AA71]"
-                          onError={createAvatarErrorHandler(speakerName, avatarUrl)}
-                        />
-                        <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[9px] font-bold theme-accent leading-none">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 min-w-0">
+                      {avatarUrl ? (
+                        <div className="relative w-5 h-5 shrink-0">
+                          <img
+                            src={avatarUrl}
+                            alt={speakerName}
+                            className="w-5 h-5 rounded-full object-cover border border-[#C9AA71]"
+                            onError={createAvatarErrorHandler(speakerName, avatarUrl)}
+                          />
+                          <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[9px] font-bold theme-accent leading-none">
+                            {(speakerName || '?')[0].toUpperCase()}
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="w-5 h-5 shrink-0 rounded-full border border-[#C9AA71] theme-elevated flex items-center justify-center text-[9px] font-bold theme-accent leading-none">
                           {(speakerName || '?')[0].toUpperCase()}
                         </div>
-                      </div>
-                    ) : (
-                      <div className="w-5 h-5 shrink-0 rounded-full border border-[#C9AA71] theme-elevated flex items-center justify-center text-[9px] font-bold theme-accent leading-none">
-                        {(speakerName || '?')[0].toUpperCase()}
-                      </div>
-                    )}
-                    <span className="font-medium theme-accent truncate">{speakerName}</span>
+                      )}
+                      <span className="font-medium theme-accent truncate">{speakerName}</span>
+                    </span>
                     {!post.is_anonymous && post.display_title && (
                       <span className="hidden sm:inline-flex badge-pill badge-title">
                         {post.display_title}
                       </span>
                     )}
-                    <span className="hidden sm:inline">·</span>
                     <span className="whitespace-nowrap">{formatRuneterraTime(post.created_at, post.custom_time, lang)}</span>
                     {regionLabel && (
-                      <>
-                        <span className="hidden md:inline">·</span>
-                        <span className="hidden md:inline-flex items-center gap-1 whitespace-nowrap leading-none">
-                          <MapPin className="w-3 h-3 shrink-0 -translate-y-[0.5px]" strokeWidth={1.9} />
-                          <span>{regionLabel}</span>
-                        </span>
-                      </>
+                      <span className="hidden md:inline-flex items-center gap-1 whitespace-nowrap leading-none">
+                        <MapPin className="w-3 h-3 shrink-0 -translate-y-[0.5px]" strokeWidth={1.9} />
+                        <span>{regionLabel}</span>
+                      </span>
                     )}
                   </div>
 

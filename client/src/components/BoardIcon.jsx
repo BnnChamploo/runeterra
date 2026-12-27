@@ -36,8 +36,8 @@ export const BrandWordmark = ({ lang = 'zh', size = 'md' }) => {
   const isLg = size === 'lg';
 
   const titleClass = isEn
-    ? `brand-font-en leading-none tracking-[0.1em] ${isLg ? 'text-[20px] sm:text-[23px]' : 'text-[16px] sm:text-[20px]'}`
-    : `brand-font-zh leading-none tracking-[0.09em] ${isLg ? 'text-[26px] sm:text-[30px]' : 'text-[22px] sm:text-[26px]'}`;
+    ? `brand-font-en leading-none tracking-[0.1em] ${isLg ? 'text-[20px] sm:text-[23px]' : 'text-[15px] sm:text-[20px]'}`
+    : `brand-font-zh leading-none tracking-[0.09em] ${isLg ? 'text-[26px] sm:text-[30px]' : 'text-[20px] sm:text-[26px]'}`;
 
   return (
     <span className="inline-flex flex-col items-center brand-wordmark-text select-none group-hover:opacity-85 transition-opacity duration-150">

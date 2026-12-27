@@ -151,9 +151,9 @@ const FeedExportModal = ({ open, onClose, posts = [], boardLabel = '', lang = 'z
           </button>
         </div>
 
-        <div className="flex-1 grid md:grid-cols-[300px_1fr] min-h-0 overflow-hidden">
+        <div className="flex-1 flex flex-col md:grid md:grid-cols-[300px_1fr] min-h-0 overflow-y-auto md:overflow-hidden">
           {/* Controls */}
-          <div className="p-5 border-r theme-divider space-y-5 overflow-y-auto">
+          <div className="p-4 sm:p-5 border-b md:border-b-0 md:border-r theme-divider space-y-4 sm:space-y-5 md:overflow-y-auto shrink-0">
             <div className="space-y-2">
               <div className="text-xs font-semibold theme-text-secondary">{isEn ? 'Canvas Width' : '画布宽度'}</div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -280,19 +280,20 @@ const FeedExportModal = ({ open, onClose, posts = [], boardLabel = '', lang = 'z
           </div>
 
           {/* Preview Stage */}
-          <div className="overflow-auto p-5 sm:p-7 flex flex-col items-center bg-[var(--bg-canvas)]">
-            <div
-              ref={stageRef}
-              data-theme={exportTheme}
-              style={{
-                width: `${width}px`,
-                backgroundColor: 'var(--bg-canvas)',
-                color: 'var(--text-primary)',
-                borderColor: 'var(--border-subtle)',
-                fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif',
-              }}
-              className="rounded-xl border overflow-hidden"
-            >
+          <div className="overflow-x-auto md:overflow-auto p-4 sm:p-7 bg-[var(--bg-canvas)]">
+            <div className="w-fit mx-auto">
+              <div
+                ref={stageRef}
+                data-theme={exportTheme}
+                style={{
+                  width: `${width}px`,
+                  backgroundColor: 'var(--bg-canvas)',
+                  color: 'var(--text-primary)',
+                  borderColor: 'var(--border-subtle)',
+                  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif',
+                }}
+                className="rounded-xl border overflow-hidden"
+              >
               {/* Board Masthead */}
               <div
                 className="px-4 py-3 border-b-2 flex items-center justify-between gap-2"
@@ -368,41 +369,39 @@ const FeedExportModal = ({ open, onClose, posts = [], boardLabel = '', lang = 'z
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] theme-text-muted">
-                          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                            {avatarUrl ? (
-                              <div className="relative w-5 h-5 shrink-0">
-                                <img
-                                  src={avatarUrl}
-                                  alt={speakerName}
-                                  crossOrigin="anonymous"
-                                  className="w-5 h-5 rounded-full object-cover border border-[#C9AA71]"
-                                  onError={createAvatarErrorHandler(speakerName, avatarUrl)}
-                                />
-                                <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[9px] font-bold theme-accent leading-none">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+                            <span className="inline-flex items-center gap-1.5 min-w-0">
+                              {avatarUrl ? (
+                                <div className="relative w-5 h-5 shrink-0">
+                                  <img
+                                    src={avatarUrl}
+                                    alt={speakerName}
+                                    crossOrigin="anonymous"
+                                    className="w-5 h-5 rounded-full object-cover border border-[#C9AA71]"
+                                    onError={createAvatarErrorHandler(speakerName, avatarUrl)}
+                                  />
+                                  <div className="hidden absolute inset-0 rounded-full theme-elevated items-center justify-center text-[9px] font-bold theme-accent leading-none">
+                                    {(speakerName || '?')[0].toUpperCase()}
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="w-5 h-5 shrink-0 rounded-full border border-[#C9AA71] theme-elevated flex items-center justify-center text-[9px] font-bold theme-accent leading-none">
                                   {(speakerName || '?')[0].toUpperCase()}
                                 </div>
-                              </div>
-                            ) : (
-                              <div className="w-5 h-5 shrink-0 rounded-full border border-[#C9AA71] theme-elevated flex items-center justify-center text-[9px] font-bold theme-accent leading-none">
-                                {(speakerName || '?')[0].toUpperCase()}
-                              </div>
-                            )}
-                            <span className="font-medium theme-accent whitespace-nowrap">{speakerName}</span>
+                              )}
+                              <span className="font-medium theme-accent whitespace-nowrap">{speakerName}</span>
+                            </span>
                             {!post.is_anonymous && post.display_title && (
                               <span className="badge-pill badge-title">{post.display_title}</span>
                             )}
-                            <span>·</span>
                             <span className="whitespace-nowrap">
                               {formatRuneterraTime(post.created_at, post.custom_time, lang)}
                             </span>
                             {regionLabel && (
-                              <>
-                                <span>·</span>
-                                <span className="inline-flex items-center gap-0.5 whitespace-nowrap leading-none">
-                                  <MapPin className="w-3 h-3 shrink-0 -translate-y-[0.5px]" strokeWidth={1.9} />
-                                  <span>{regionLabel}</span>
-                                </span>
-                              </>
+                              <span className="inline-flex items-center gap-0.5 whitespace-nowrap leading-none">
+                                <MapPin className="w-3 h-3 shrink-0 -translate-y-[0.5px]" strokeWidth={1.9} />
+                                <span>{regionLabel}</span>
+                              </span>
                             )}
                           </div>
 
@@ -442,6 +441,7 @@ const FeedExportModal = ({ open, onClose, posts = [], boardLabel = '', lang = 'z
                   <span className="whitespace-nowrap shrink-0">bnnchamploo.github.io/runeterra</span>
                 </div>
               )}
+              </div>
             </div>
           </div>
         </div>

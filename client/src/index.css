@@ -146,6 +146,11 @@ a:focus-visible,
   outline-offset: 2px;
 }
 
+nav a:focus,
+nav a:focus-visible {
+  outline: none;
+}
+
 .brand-font-zh {
   font-family: 'BandleDisplayZH', "PingFang SC", "Microsoft YaHei", sans-serif;
 }
@@ -304,7 +309,7 @@ a:focus-visible,
 .theme-nav-util:hover:not(:disabled) {
   background-color: var(--bg-accent-soft);
   color: var(--accent-gold-strong);
-  border-color: rgba(201, 170, 113, 0.28);
+  border-color: transparent;
 }
 
 .theme-segmented {
